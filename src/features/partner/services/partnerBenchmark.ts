@@ -71,7 +71,8 @@ function formatRupeeRange(minAmount: number, maxAmount: number, partnerCutPct: n
   const high = Math.round((maxAmount * (MAX_PLATFORM_FEE_PCT / 100) * (partnerCutPct / 100)));
 
   if (minAmount <= 1500) {
-    return `Up to ₹${high.toLocaleString('en-IN')}`;
+    const benchmarkHigh = Math.max(high, 50);
+    return `Up to ₹${benchmarkHigh.toLocaleString('en-IN')} (up to 1%)`;
   }
 
   if (isBulkUpper) {

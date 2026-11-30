@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import env from '@/config/env';
-import { Copy, Share2, Link2, Store, ShoppingBag, Users, QrCode, MessageCircle, Check } from 'lucide-react';
+import { Copy, Share2, Link2, ShoppingBag, Users, QrCode, MessageCircle, Check } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import { Card, SectionHeader, Badge, FieldLabel } from './partner.ui';
@@ -11,20 +10,11 @@ interface LinkSpec {
   key: keyof PartnerReferralLinks;
   label: string;
   description: string;
-  icon: typeof Store;
+  icon: typeof ShoppingBag;
   pitch: string;
 }
 
 const LINK_SPECS: LinkSpec[] = [
-  {
-    key: 'supplier',
-    label: 'Seller / Manufacturer',
-    description:
-      'Send this to factories, mills and wholesalers. They land straight on the seller sign-up with your code attached.',
-    icon: Store,
-    pitch:
-      'List your products on AMJ Star and reach verified bulk buyers across India. Register as a seller here:',
-  },
   {
     key: 'buyer',
     label: 'Buyer / Retailer',
@@ -36,11 +26,11 @@ const LINK_SPECS: LinkSpec[] = [
   },
   {
     key: 'reseller',
-    label: 'Reseller',
+    label: 'Reseller (Dukaandar)',
     description:
-      'For agents and traders who resell on margin rather than hold stock.',
+      'For agents and traders who resell on margin on Dukaandar by AMJ Star. You earn from the platform share on their retail orders.',
     icon: Users,
-    pitch: 'Earn margin reselling verified wholesale stock on AMJ Star. Register as a reseller here:',
+    pitch: 'Earn margin reselling verified wholesale stock on Dukaandar by AMJ Star. Register as a reseller here:',
   },
   {
     key: 'generic',
@@ -137,7 +127,7 @@ const PartnerShareLinks: React.FC<{
       />
 
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-        {LINK_SPECS.filter((spec) => env.ENABLE_RESELLER || spec.key !== 'reseller').map((spec) => {
+        {LINK_SPECS.map((spec) => {
           const url = referralLinks?.[spec.key] || '';
           const Icon = spec.icon;
           return (

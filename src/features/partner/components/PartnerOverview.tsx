@@ -41,7 +41,7 @@ const PartnerOverview: React.FC<{
     <div className="flex flex-col gap-6">
       <SectionHeader
         title={`Welcome back, ${partner?.fullName?.split(' ')[0] || 'Partner'}`}
-        subtitle="Earn continuous commission on every deal completed across your network of manufacturers and bulk buyers. All earnings credit directly into your wallet."
+        subtitle="Earn continuous commission on every deal completed across your network of bulk buyers and Dukaandar resellers. All earnings credit directly into your wallet."
         icon={TrendingUp}
         actions={
           <button
@@ -100,9 +100,9 @@ const PartnerOverview: React.FC<{
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Channel 1</div>
-              <h4 className="text-xs font-extrabold text-[#0f172a] m-0 mt-0.5">Supplier Wholesale Sales</h4>
+              <h4 className="text-xs font-extrabold text-[#0f172a] m-0 mt-0.5">Reseller Retail Sales</h4>
               <p className="text-[11px] text-[#64748b] m-0 mt-1 leading-relaxed">
-                Earn ongoing commission on every wholesale shipment fulfilled by manufacturers and mills you refer.
+                Earn ongoing commission from the platform&apos;s retail share on every order placed by Dukaandar resellers you refer.
               </p>
             </div>
           </div>

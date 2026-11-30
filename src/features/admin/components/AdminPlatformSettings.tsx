@@ -9,11 +9,12 @@ const cardCls = "bg-white rounded-[10px] border border-[#eef2f6] p-6 shadow-[0_1
 const labelCls = "block text-xs font-bold uppercase text-[#94a3b8] tracking-wider mb-2";
 const inputCls = "w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2.5 text-sm outline-none focus:border-primary transition-colors";
 
-const PLAN_DEFAULTS = { VERIFIED: 2100, GAMMA: 21000, BETA: 51000 };
+const PLAN_DEFAULTS = { VERIFIED: 2100, GAMMA: 21000, BETA: 51000, PARTNER: 4999 };
 const PLAN_LABELS: Record<string, string> = {
   VERIFIED: 'Verified Supplier',
   GAMMA: 'SME TrustSEAL Gamma',
   BETA: 'SME TrustSEAL Beta',
+  PARTNER: 'Wholesale Partner (Annual, incl. GST)',
 };
 const GST_RATE = 18;
 
@@ -37,7 +38,7 @@ const AdminPlatformSettings: React.FC = () => {
   const [socialForm, setSocialForm] = useState({ facebook: '', twitter: '', linkedin: '', instagram: '' });
   const [phoneError, setPhoneError] = useState('');
 
-  const [planForm, setPlanForm] = useState({ VERIFIED: '2100', GAMMA: '21000', BETA: '51000' });
+  const [planForm, setPlanForm] = useState({ VERIFIED: '2100', GAMMA: '21000', BETA: '51000', PARTNER: '4999' });
   const [planEditing, setPlanEditing] = useState(false);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ const AdminPlatformSettings: React.FC = () => {
         VERIFIED: String(settings.planPrices?.VERIFIED ?? PLAN_DEFAULTS.VERIFIED),
         GAMMA: String(settings.planPrices?.GAMMA ?? PLAN_DEFAULTS.GAMMA),
         BETA: String(settings.planPrices?.BETA ?? PLAN_DEFAULTS.BETA),
+        PARTNER: String(settings.planPrices?.PARTNER ?? PLAN_DEFAULTS.PARTNER),
       });
     }
   }, [settings]);
@@ -108,6 +110,7 @@ const AdminPlatformSettings: React.FC = () => {
         VERIFIED: Number(planForm.VERIFIED),
         GAMMA: Number(planForm.GAMMA),
         BETA: Number(planForm.BETA),
+        PARTNER: Number(planForm.PARTNER),
       },
     }),
     onSuccess: () => {
@@ -118,7 +121,7 @@ const AdminPlatformSettings: React.FC = () => {
     onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to save plan prices'),
   });
 
-  const planKeys = ['VERIFIED', 'GAMMA', 'BETA'] as const;
+  const planKeys = ['VERIFIED', 'GAMMA', 'BETA', 'PARTNER'] as const;
 
   if (isLoading) return <div className="py-16 text-center text-sm text-[#64748b]">Loading settings…</div>;
 
@@ -303,9 +306,13 @@ const AdminPlatformSettings: React.FC = () => {
 
         <div className="flex flex-col gap-4">
           {planKeys.map(key => {
-            const base = planEditing ? Number(planForm[key]) || 0 : (settings?.planPrices?.[key] ?? PLAN_DEFAULTS[key]);
-            const gst = (Math.round(((base * GST_RATE) / 100) * 100) / 100);
-            const total = base + gst;
+            const rawVal = planEditing ? Number(planForm[key]) || 0 : (settings?.planPrices?.[key] ?? PLAN_DEFAULTS[key]);
+            const isInclusive = key === 'PARTNER';
+            const base = isInclusive ? Math.round((rawVal / 1.18) * 100) / 100 : rawVal;
+            const gst = isInclusive
+              ? Math.round((rawVal - base) * 100) / 100
+              : Math.round(((rawVal * GST_RATE) / 100) * 100) / 100;
+            const total = isInclusive ? rawVal : base + gst;
             return (
               <div key={key} className="border border-[#eef2f6] rounded-[10px] p-4">
                 <div className="flex items-center justify-between mb-3">
@@ -314,10 +321,12 @@ const AdminPlatformSettings: React.FC = () => {
                 </div>
                 {planEditing ? (
                   <div className="mb-3">
-                    <label className={labelCls}>Base Price (₹, excl. GST)</label>
+                    <label className={labelCls}>
+                      {isInclusive ? 'Total Price (₹, incl. GST — 0 = free activation)' : 'Base Price (₹, excl. GST)'}
+                    </label>
                     <input
                       type="number"
-                      min={1}
+                      min={isInclusive ? 0 : 1}
                       value={planForm[key]}
                       onChange={e => setPlanForm(p => ({ ...p, [key]: e.target.value }))}
                       className={inputCls}
@@ -365,6 +374,7 @@ const AdminPlatformSettings: React.FC = () => {
                       VERIFIED: String(settings.planPrices?.VERIFIED ?? PLAN_DEFAULTS.VERIFIED),
                       GAMMA: String(settings.planPrices?.GAMMA ?? PLAN_DEFAULTS.GAMMA),
                       BETA: String(settings.planPrices?.BETA ?? PLAN_DEFAULTS.BETA),
+                      PARTNER: String(settings.planPrices?.PARTNER ?? PLAN_DEFAULTS.PARTNER),
                     });
                   }
                 }}

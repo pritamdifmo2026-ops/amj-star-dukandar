@@ -26,7 +26,19 @@ export interface PartnerWallet {
   inFlightPayouts?: number;
 }
 
-export type PartnerStatus = 'active' | 'suspended' | 'pending_approval' | 'pending' | 'rejected';
+export type PartnerStatus = 'active' | 'suspended' | 'pending_approval' | 'pending' | 'rejected' | 'pending_subscription';
+
+export interface PartnerSubscriptionInfo {
+  status: 'pending_payment' | 'active' | 'expired';
+  price: number;
+  gstAmount: number;
+  amountPaid: number;
+  startDate?: string;
+  expiryDate?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  customPrice?: number;
+}
 
 export interface PartnerProfile {
   _id: string;
@@ -65,6 +77,7 @@ export interface PartnerProfile {
   bankDetails?: PartnerBankDetails;
   metrics: PartnerMetrics;
   wallet: PartnerWallet;
+  subscription?: PartnerSubscriptionInfo;
   createdAt: string;
   updatedAt: string;
 }
@@ -72,6 +85,11 @@ export interface PartnerProfile {
 /** True while the account is waiting on an admin decision. */
 export function isPartnerPending(status?: PartnerStatus | string): boolean {
   return status === 'pending_approval' || status === 'pending';
+}
+
+/** True when approved by admin and waiting for annual subscription payment. */
+export function isPartnerPendingSubscription(status?: PartnerStatus | string): boolean {
+  return status === 'pending_subscription';
 }
 
 export interface PartnerCommissionItem {
@@ -171,7 +189,6 @@ export interface PartnerReferrals {
 
 export interface PartnerReferralLinks {
   buyer: string;
-  supplier: string;
   reseller: string;
   generic: string;
 }
@@ -393,6 +410,38 @@ export const partnerService = {
   async getProfile(): Promise<PartnerProfile> {
     const res = await apiClient.get('/partner/profile');
     return res.data.partner;
+  },
+
+  async getProfileWithSubscriptionPrice(): Promise<{ partner: PartnerProfile; subscriptionPrice: number }> {
+    const res = await apiClient.get('/partner/profile');
+    return {
+      partner: res.data.partner,
+      subscriptionPrice: typeof res.data.subscriptionPrice === 'number' ? res.data.subscriptionPrice : 4999,
+    };
+  },
+
+  async createSubscriptionOrder() {
+    const res = await apiClient.post('/partner/subscription/order');
+    return res.data as {
+      success: boolean;
+      activated?: boolean;
+      remitted?: boolean;
+      partner?: PartnerProfile;
+      razorpayOrderId?: string;
+      amount?: number;
+      currency?: string;
+      keyId?: string;
+      plan?: { name: string; price: number; gstAmount: number; total: number };
+    };
+  },
+
+  async verifySubscription(payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) {
+    const res = await apiClient.post('/partner/subscription/verify', payload);
+    return res.data as { success: boolean; message: string; partner: PartnerProfile };
   },
 
   async updateProfile(payload: {

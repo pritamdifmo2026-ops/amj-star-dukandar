@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Users, Receipt, CircleDollarSign, Wallet, Share2,
   ShieldAlert, LifeBuoy, HandCoins, Bell, Settings as SettingsIcon,
-  Menu, LogOut, AlertCircle,
+  Menu, LogOut, AlertCircle, CreditCard, Building2,
 } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/auth.slice';
@@ -27,6 +27,8 @@ import PartnerDisputes from '../components/PartnerDisputes';
 import PartnerSupport from '../components/PartnerSupport';
 import PartnerConcessions from '../components/PartnerConcessions';
 import PartnerSettings from '../components/PartnerSettings';
+import PartnerSubscription from '../components/PartnerSubscription';
+import FranchiseePartner from '../components/FranchiseePartner';
 import RaiseIssueModal, { type RaiseIssueTarget } from '../components/RaiseIssueModal';
 
 const DASHBOARD_PATH = '/partner/dashboard';
@@ -138,6 +140,8 @@ const PartnerDashboard: React.FC = () => {
       icon: HandCoins,
       ...(counts?.pendingConcessions ? { badge: counts.pendingConcessions } : {}),
     },
+    { id: 'subscription', label: 'Subscription', icon: CreditCard },
+    { id: 'franchise', label: 'Franchisee Partner', icon: Building2 },
   ];
 
   const footerMenu: MenuItem[] = [
@@ -273,7 +277,10 @@ const PartnerDashboard: React.FC = () => {
           </div>
         )}
 
-        <PartnerApprovalNotice partner={partner} />
+        <PartnerApprovalNotice
+          partner={partner}
+          onGoToSubscription={() => setActiveView('subscription')}
+        />
 
         {activeView === 'overview' && <PartnerOverview data={dashboard} onNavigate={setActiveView} />}
 
@@ -317,6 +324,12 @@ const PartnerDashboard: React.FC = () => {
         )}
 
         {activeView === 'concessions' && <PartnerConcessions partner={partner} />}
+
+        {activeView === 'subscription' && (
+          <PartnerSubscription partner={partner} onActivated={() => refetch()} />
+        )}
+
+        {activeView === 'franchise' && <FranchiseePartner />}
 
         {activeView === 'notifications' && <NotificationsView />}
 
