@@ -92,9 +92,9 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
             href={resolveKycDocUrl(resolvedUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline no-underline"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#fff7ed] border border-[#fed7aa] text-xs font-bold text-[#c2410c] hover:bg-[#ffedd5] no-underline transition-colors"
           >
-            <ExternalLink size={12} /> View {label} Doc
+            <ExternalLink size={13} /> View {label} Doc
           </a>
         ) : (
           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
@@ -124,13 +124,13 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
       )}
 
       {resolvedUrl && entityId && (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap mt-0.5">
           {status !== 'VERIFIED' && (
             <button
               type="button"
               disabled={submitting}
               onClick={() => handleReview('VERIFIED')}
-              className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white border-none cursor-pointer hover:bg-emerald-700 disabled:opacity-50"
+              className="px-3 py-1 rounded-[6px] text-xs font-bold bg-emerald-600 text-white border-none cursor-pointer hover:bg-emerald-700 disabled:opacity-50 transition-colors"
             >
               Verify {label}
             </button>
@@ -140,7 +140,7 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
               type="button"
               disabled={submitting}
               onClick={() => setRejecting(true)}
-              className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer hover:bg-rose-100 disabled:opacity-50"
+              className="px-3 py-1 rounded-[6px] text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer hover:bg-rose-100 disabled:opacity-50 transition-colors"
             >
               Reject
             </button>
