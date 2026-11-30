@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import logo from '@/assets/logoo.png';
+import env from '@/config/env';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, ChevronDown, Menu, X, User, LogOut, LogIn,
@@ -221,9 +222,14 @@ const Navbar: React.FC = () => {
                   <Link to={ROUTES.BUYERS} className={`${navLinkCls} flex items-center gap-1`}>
                     <ShoppingBag size={12} /> For Buyers
                   </Link>
-                  <Link to={ROUTES.RESELLERS} className={`${navLinkCls} flex items-center gap-1`}>
-                    <RefreshCw size={12} /> For Resellers
-                  </Link>
+                  <a
+                    href={`${env.DUKAANDAR_URL}/register`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${navLinkCls} flex items-center gap-1`}
+                  >
+                    <RefreshCw size={12} /> Join as a Reseller
+                  </a>
                   <Link to={ROUTES.SUPPLIERS} className={`${navLinkCls} flex items-center gap-1`}>
                     <Factory size={12} /> For Suppliers
                   </Link>
@@ -570,7 +576,7 @@ const Navbar: React.FC = () => {
                 <>
                   <Link to={ROUTES.BUYERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><ShoppingBag size={18} className="text-muted shrink-0" /><span>For Buyers</span></Link>
                   <Link to={ROUTES.SUPPLIERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Store size={18} className="text-muted shrink-0" /><span>For Suppliers</span></Link>
-                  <Link to={ROUTES.RESELLERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Truck size={18} className="text-muted shrink-0" /><span>For Resellers</span></Link>
+                  <a href={`${env.DUKAANDAR_URL}/register`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Truck size={18} className="text-muted shrink-0" /><span>Join as a Reseller</span></a>
                   <Link to="/register?mode=partner" className="flex items-center gap-3 py-2.5 text-indigo-600 no-underline font-bold text-sm hover:text-indigo-700 transition-colors" onClick={() => setMobileOpen(false)}><Handshake size={18} className="text-indigo-600 shrink-0" /><span>Become a Partner</span></Link>
                   <Link
                     to="/login"

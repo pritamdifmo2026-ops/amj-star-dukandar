@@ -4,6 +4,7 @@ import { Mail, MapPin, Facebook, Twitter, Linkedin, Instagram, ShoppingBag, Fact
 import appConfig from '@/config/app.config';
 import logo from '@/assets/logoo.png';
 import { ROUTES } from '@/shared/constants/routes';
+import env from '@/config/env';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/api/client';
 import Modal from '@/shared/components/ui/Modal';
@@ -80,7 +81,16 @@ const Footer: React.FC = () => {
                 <li><FooterLink to="/about">About Us</FooterLink></li>
                 <li><FooterLink to="/careers">Careers</FooterLink></li>
                 <li><FooterLink to={ROUTES.SUPPLIERS}>Become Supplier</FooterLink></li>
-                <li><FooterLink to={ROUTES.RESELLERS}>Become Reseller</FooterLink></li>
+                <li>
+                  <a
+                    href={`${env.DUKAANDAR_URL}/register`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-body no-underline text-sm hover:text-primary transition-colors"
+                  >
+                    Join as a Reseller
+                  </a>
+                </li>
                 <li><FooterLink to="/register?mode=partner">Wholesale Partner Program</FooterLink></li>
                 <li><FooterLink to={ROUTES.BUYERS}>Bulk Orders</FooterLink></li>
                 <li><FooterLink onClick={() => setIsHelpOpen(true)}>Help</FooterLink></li>
@@ -182,7 +192,7 @@ const Footer: React.FC = () => {
             </div>
           </Link>
 
-          <Link
+          {env.ENABLE_RESELLER && <Link
             to="/help/resellers"
             onClick={() => setIsHelpOpen(false)}
             className="flex items-center gap-3 p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl border border-gray-100 bg-white hover:border-[#06b6d4]/40 hover:bg-[#06b6d4]/5 transition-all group no-underline shadow-xs"
@@ -194,7 +204,7 @@ const Footer: React.FC = () => {
               <p className="text-xs sm:text-sm font-bold text-heading m-0 mb-0.5 group-hover:text-[#06b6d4] transition-colors">Help for Resellers</p>
               <p className="text-[11px] sm:text-xs text-body m-0 leading-normal line-clamp-2">Storefront setup, supplier partners, and lead handling.</p>
             </div>
-          </Link>
+          </Link>}
         </div>
       </Modal>
     </footer>
