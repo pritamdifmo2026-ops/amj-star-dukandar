@@ -62,7 +62,7 @@ export const PartnerHelplineCard: React.FC<PartnerHelplineCardProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white m-0 leading-tight">
+              <h3 className="text-base font-bold !text-white m-0 leading-tight">
                 Assigned Platform Helpline & Support Desk
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
