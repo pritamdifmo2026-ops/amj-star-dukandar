@@ -10,7 +10,7 @@ const env = {
   ENABLE_RESELLER: import.meta.env.VITE_ENABLE_RESELLER === 'true',
 
   /** Where "Join as a Reseller" sends people. The subdomain is not live yet. */
-  DUKAANDAR_URL: import.meta.env.VITE_DUKAANDAR_URL || 'https://dukandar.amjstar.com',
+  DUKAANDAR_URL: import.meta.env.VITE_DUKAANDAR_URL || 'https://dukaandar.amjstar.com',
 };
 
 export default env;
