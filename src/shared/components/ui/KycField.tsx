@@ -3,6 +3,8 @@ import { Upload, ExternalLink, CheckCircle2, AlertTriangle, XCircle, Clock, Load
 import toast from 'react-hot-toast';
 import { uploadService } from '@/features/product/services/upload.service';
 import {
+  isValidPAN,
+  isValidGSTIN,
   KYC_ALLOWED_MIME,
   KYC_ALLOWED_EXT_RE,
   type KycDocStatus,
@@ -73,6 +75,20 @@ export const KycField: React.FC<KycFieldProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
+    const cleanNum = number.trim().toUpperCase();
+    if (!cleanNum) {
+      toast.error(`Enter your ${type === 'pan' ? 'PAN' : 'GSTIN'} number before uploading the document`);
+      return;
+    }
+    if (type === 'pan' && !isValidPAN(cleanNum)) {
+      toast.error('Enter a valid 10-character PAN (e.g. ABCDE1234F) before uploading');
+      return;
+    }
+    if (type === 'gst' && !isValidGSTIN(cleanNum)) {
+      toast.error('Enter a valid 15-character GSTIN (e.g. 22AAAAA0000A1Z5) before uploading');
+      return;
+    }
 
     const mimeOk = KYC_ALLOWED_MIME.includes(file.type.toLowerCase());
     const extOk = KYC_ALLOWED_EXT_RE.test(file.name);
