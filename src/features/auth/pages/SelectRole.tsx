@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { User, Store, ShoppingBag, Handshake, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import authService from '../services/auth.service';
 import { useAppDispatch } from '@/store/hooks';
+import env from '@/config/env';
 import { setCredentials } from '@/features/auth/store/auth.slice';
 import type { UserRole } from '../types';
 
@@ -90,11 +91,16 @@ const SelectRole: React.FC = () => {
   const mode = searchParams.get('mode');
   const dispatch = useAppDispatch();
 
+  // Reseller signs up on the Dukaandar site now, not here — see M7-01.
+  const available = env.ENABLE_RESELLER
+    ? ROLE_CONFIG
+    : ROLE_CONFIG.filter(r => r.role !== 'reseller');
+
   const roles = mode === 'partner'
-    ? ROLE_CONFIG.filter(r => r.partnerOnly)
+    ? available.filter(r => r.partnerOnly)
     : (mode === 'seller' || mode === 'supplier')
-    ? ROLE_CONFIG.filter(r => r.sellerOnly && !r.partnerOnly)
-    : ROLE_CONFIG.filter(r => !r.partnerOnly);
+    ? available.filter(r => r.sellerOnly && !r.partnerOnly)
+    : available.filter(r => !r.partnerOnly);
 
   const handleRoleSelect = async (role: UserRole) => {
     setLoadingRole(role); setError('');

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { User, Mail, Lock, Phone, Gift, CheckCircle2 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
+import env from '@/config/env';
 import Input from '@/shared/components/ui/Input';
 import Button from '@/shared/components/ui/Button';
 import { ROUTES } from '@/shared/constants/routes';
@@ -356,7 +357,7 @@ const Register: React.FC = () => {
     <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 w-full animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="text-center">
         <h2 className="text-[22px] font-bold text-heading m-0 leading-tight">Create Account</h2>
-        <p className="text-[13px] text-muted mt-0.5 m-0">Join AMJSTAR as a buyer, reseller or supplier</p>
+        <p className="text-[13px] text-muted mt-0.5 m-0">Join AMJSTAR as a buyer, supplier or partner</p>
       </div>
 
 
@@ -459,7 +460,10 @@ const Register: React.FC = () => {
         <div className="flex flex-col gap-1">
           <label className="text-[12.5px] font-medium text-body">I am a</label>
           <div className="flex gap-2">
-            {(['buyer', 'supplier', 'reseller', 'partner'] as const).map(r => (
+            {(['buyer', 'supplier', 'reseller', 'partner'] as const)
+              // Reseller signs up on the Dukaandar site now — see M7-01.
+              .filter(r => r !== 'reseller' || env.ENABLE_RESELLER)
+              .map(r => (
               <label
                 key={r}
                 onClick={() => handleRoleChange(r)}
