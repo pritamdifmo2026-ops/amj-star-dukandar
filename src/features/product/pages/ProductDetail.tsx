@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import env from '@/config/env';
 import { toast } from 'react-hot-toast';
+import { getBuyerGstBlockReason } from '@/shared/utils/validators';
 import {
   ShoppingCart, ArrowLeft, ShieldCheck, Star, Package, Truck, Heart,
   CreditCard, MessageCircle, MapPin, Calendar, BadgeCheck, RotateCcw, Store,
@@ -114,8 +115,9 @@ const ProductDetail: React.FC = () => {
     if (isNonBuyer) { setShowAdminModal(true); return; }
     if (!user) { navigate(`${ROUTES.LOGIN}?redirect=${window.location.pathname}`); return; }
     if (!user.name?.trim() || !user.email?.trim()) { setShowProfilePrompt(true); return; }
-    if (!user.gstin?.trim()) {
-      toast.error('GST not available. Please add and verify your GST details to use this feature.');
+    const gstBlock = getBuyerGstBlockReason(user);
+    if (gstBlock) {
+      toast.error(gstBlock);
       return;
     }
     setShowEnquiryModal(true);
@@ -733,7 +735,15 @@ const ProductDetail: React.FC = () => {
       <ProfileCompletionModal
         isOpen={showProfilePrompt}
         onClose={() => setShowProfilePrompt(false)}
-        onComplete={() => { setShowProfilePrompt(false); setShowEnquiryModal(true); }}
+        onComplete={() => {
+          setShowProfilePrompt(false);
+          const gstBlock = getBuyerGstBlockReason(user);
+          if (gstBlock) {
+            toast.error(gstBlock);
+            return;
+          }
+          setShowEnquiryModal(true);
+        }}
       />
 
       {showEnquiryModal && product && (

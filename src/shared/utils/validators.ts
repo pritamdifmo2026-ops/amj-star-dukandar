@@ -86,3 +86,23 @@ export function resolveKycDocUrl(url?: string, apiBaseUrl?: string): string {
   }
   return clean;
 }
+
+/**
+ * Returns a user-facing error message if a buyer's GST is missing or not yet
+ * verified by an admin, or `null` when their GST is verified.
+ */
+export function getBuyerGstBlockReason(
+  user?: { gstin?: string; kyc?: { gst?: { status?: string } } } | null
+): string | null {
+  if (!user?.gstin?.trim()) {
+    return 'Verified GST number required. Please add your GST details and wait for admin verification to use bulk features.';
+  }
+  const status = user.kyc?.gst?.status;
+  if (status === 'REJECTED') {
+    return 'Your GST document was rejected. Please re-upload a valid GST document in your profile.';
+  }
+  if (status !== 'VERIFIED') {
+    return 'Your GST document is pending admin verification. Bulk enquiry and price negotiation unlock once an admin verifies your GST.';
+  }
+  return null;
+}

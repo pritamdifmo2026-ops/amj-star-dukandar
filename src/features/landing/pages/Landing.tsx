@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import env from '@/config/env';
 import toast from 'react-hot-toast';
+import { getBuyerGstBlockReason } from '@/shared/utils/validators';
 import {
   ShieldCheck, Truck, BadgeCheck, Sprout, Cpu, Utensils,
   Armchair, Home, Settings, Shirt, Layers, Car, Smartphone, Briefcase,
@@ -459,8 +460,9 @@ const Landing: React.FC = () => {
       setShowProfilePrompt(true);
       return;
     }
-    if (!user.gstin?.trim()) {
-      toast.error('GST not available. Please add and verify your GST details to use this feature.');
+    const gstBlock = getBuyerGstBlockReason(user);
+    if (gstBlock) {
+      toast.error(gstBlock);
       return;
     }
     setEnquiryProduct(product);
