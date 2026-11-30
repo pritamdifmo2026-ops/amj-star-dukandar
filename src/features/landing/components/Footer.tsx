@@ -16,7 +16,7 @@ const fetchSettings = async () => {
 
 const colTitleCls = "text-[0.78rem] sm:text-[0.82rem] font-bold uppercase tracking-wider text-[oklch(0.18_0.02_240)] mb-4 sm:mb-5";
 
-const FooterLink = ({ to, onClick, children }: { to?: string; onClick?: () => void; children: React.ReactNode }) => {
+const FooterLink = ({ to, href, onClick, children }: { to?: string; href?: string; onClick?: () => void; children: React.ReactNode }) => {
   const content = (
     <>
       <ChevronRight size={14} className="shrink-0 text-primary/70 transition-transform group-hover:translate-x-1" />
@@ -28,6 +28,9 @@ const FooterLink = ({ to, onClick, children }: { to?: string; onClick?: () => vo
 
   if (onClick) {
     return <button onClick={onClick} className={`${className} bg-transparent border-none p-0 cursor-pointer font-sans`}>{content}</button>;
+  }
+  if (href) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>;
   }
   return <Link to={to || '#'} className={className}>{content}</Link>;
 };
@@ -81,16 +84,7 @@ const Footer: React.FC = () => {
                 <li><FooterLink to="/about">About Us</FooterLink></li>
                 <li><FooterLink to="/careers">Careers</FooterLink></li>
                 <li><FooterLink to={ROUTES.SUPPLIERS}>Become Supplier</FooterLink></li>
-                <li>
-                  <a
-                    href={`${env.DUKAANDAR_URL}/register`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-body no-underline text-sm hover:text-primary transition-colors"
-                  >
-                    Join as a Reseller
-                  </a>
-                </li>
+                <li><FooterLink href={`${env.DUKAANDAR_URL}/register`}>Join as a Reseller</FooterLink></li>
                 <li><FooterLink to="/register?mode=partner">Wholesale Partner Program</FooterLink></li>
                 <li><FooterLink to={ROUTES.BUYERS}>Bulk Orders</FooterLink></li>
                 <li><FooterLink onClick={() => setIsHelpOpen(true)}>Help</FooterLink></li>
