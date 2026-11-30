@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import adminService from '../services/admin.service';
+import Modal from '@/shared/components/ui/Modal';
 import type { KycDocValue } from '@/shared/components/ui/KycField';
 import { resolveKycDocUrl } from '@/shared/utils/validators';
 
@@ -31,6 +32,7 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
   const [localDoc, setLocalDoc] = useState<KycDocValue | undefined>(kycDoc);
   const [submitting, setSubmitting] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  const [confirmingVerify, setConfirmingVerify] = useState(false);
   const [reason, setReason] = useState('');
 
   const effectiveDoc = localDoc || kycDoc;
@@ -57,6 +59,7 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
       const updated = res?.kycDoc as KycDocValue;
       setLocalDoc(updated);
       setRejecting(false);
+      setConfirmingVerify(false);
       setReason('');
       onReviewed?.(updated);
       toast.success(`${label} ${nextStatus === 'VERIFIED' ? 'verified' : 'rejected'}`);
@@ -129,7 +132,7 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
             <button
               type="button"
               disabled={submitting}
-              onClick={() => handleReview('VERIFIED')}
+              onClick={() => setConfirmingVerify(true)}
               className="px-3 py-1 rounded-[6px] text-xs font-bold bg-emerald-600 text-white border-none cursor-pointer hover:bg-emerald-700 disabled:opacity-50 transition-colors"
             >
               Verify {label}
@@ -172,6 +175,45 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
           )}
         </div>
       )}
+      <Modal
+        isOpen={confirmingVerify}
+        onClose={() => !submitting && setConfirmingVerify(false)}
+        title={`Confirm ${label} Verification`}
+        widthClass="w-[92%] max-w-[420px]"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setConfirmingVerify(false)}
+              className="px-4 py-2 rounded-[8px] border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer hover:bg-slate-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => handleReview('VERIFIED')}
+              className="px-4 py-2 rounded-[8px] border-none bg-emerald-600 text-white text-xs font-bold cursor-pointer hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {submitting ? 'Verifying…' : `Confirm & Verify ${label}`}
+            </button>
+          </div>
+        }
+      >
+        <div className="text-sm text-slate-600 leading-relaxed">
+          <p className="m-0">
+            Are you sure you want to mark{' '}
+            <strong className="text-slate-900 font-mono">
+              {label} ({resolvedNumber || 'uploaded document'})
+            </strong>{' '}
+            as <strong className="text-emerald-700">VERIFIED</strong>?
+          </p>
+          <p className="m-0 mt-2 text-xs text-slate-500">
+            Make sure you have opened and checked the uploaded document before confirming.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 };
