@@ -1,3 +1,5 @@
+import env from '@/config/env';
+
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -79,7 +81,7 @@ export function resolveKycDocUrl(url?: string, apiBaseUrl?: string): string {
     clean.includes('res.cloudinary.com') &&
     clean.split('?')[0].toLowerCase().endsWith('.pdf')
   ) {
-    const base = (apiBaseUrl || import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+    const base = (apiBaseUrl || env.API_BASE_URL).replace(/\/+$/, '');
     return `${base}/upload/view?url=${encodeURIComponent(clean)}`;
   }
   return clean;
