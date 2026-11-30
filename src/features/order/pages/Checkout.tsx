@@ -314,14 +314,16 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
           toast.success('Welcome back! Confirm your order details.');
           setShowDealPanel(true);
         } else if (pendingAction === 'negotiate') {
-          if (user.gstin) {
+          if (user.gstin && user.kyc?.gst?.status === 'VERIFIED') {
             toast.success('Welcome back! Propose your negotiation prices.');
             const initPrices: Record<string, number> = {};
             items.forEach(it => { initPrices[it.productId] = it.price; });
             setNegotiatedPrices(initPrices);
             setShowNegotiationModal(true);
+          } else if (user.gstin) {
+            toast.error('Your GST document must be verified by an admin before starting price negotiation. You can still buy at the listed price.');
           } else {
-            toast.error('GST number required for price negotiation. You can buy at listed price or update your profile.');
+            toast.error('Verified GST number required for price negotiation. You can buy at listed price or update your profile.');
           }
         }
       }
@@ -512,9 +514,17 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
       return;
     }
 
-    // 4. Authenticated buyer: check GSTIN
+    // 4. Authenticated buyer: check admin-verified GSTIN
     if (!user?.gstin) {
-      toast.error('GST number required to start a price negotiation. You can buy at listed price or update your profile.');
+      toast.error('Verified GST number required to start a price negotiation. You can buy at listed price or update your profile.');
+      return;
+    }
+    if (user?.kyc?.gst?.status !== 'VERIFIED') {
+      toast.error(
+        user?.kyc?.gst?.status === 'REJECTED'
+          ? 'Your GST document was rejected. Please re-upload a valid GST document in your profile.'
+          : 'Your GST document is pending admin verification. You can negotiate once an admin verifies your GST.'
+      );
       return;
     }
 
@@ -531,14 +541,14 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
   };
 
   useEffect(() => {
-    if ((location.state as any)?.autoOpenNegotiate && selectedAddress && user?.gstin) {
+    if ((location.state as any)?.autoOpenNegotiate && selectedAddress && user?.gstin && user?.kyc?.gst?.status === 'VERIFIED') {
       handleNegotiateClick();
     }
-  }, [location.state, selectedAddress, user?.gstin]);
+  }, [location.state, selectedAddress, user?.gstin, user?.kyc?.gst?.status]);
 
   const handlePlaceOrder = async (action: 'confirm' | 'negotiate', customPrices?: Record<string, number>) => {
-    if (action === 'negotiate' && !user?.gstin) {
-      toast.error('GST not available. You cannot use this feature.');
+    if (action === 'negotiate' && (!user?.gstin || user?.kyc?.gst?.status !== 'VERIFIED')) {
+      toast.error('Admin-verified GST is required to negotiate prices.');
       return;
     }
     if (!selectedAddress) { setError('Please add a delivery address.'); return; }
