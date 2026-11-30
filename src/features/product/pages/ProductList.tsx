@@ -452,7 +452,7 @@ const ProductList: React.FC = () => {
                           +91 90344 40673
                         </a>
                         <a
-                          href="https://wa.me/919034440673?text=Hi%2C%20I%20was%20looking%20for%20%22{encodeURIComponent(searchQuery)}%22%20on%20AMJ%20Star%20Dukandar%20but%20couldn't%20find%20it.%20Can%20you%20help%3F"
+                          href={`https://wa.me/919034440673?text=${encodeURIComponent(`Hi, I was looking for "${searchQuery}" on AMJSTAR but couldn't find it. Can you help?`)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-2.5 px-5 py-3 bg-[#25D366] text-white rounded-[10px] font-bold text-sm hover:bg-[#1db954] transition-all no-underline"

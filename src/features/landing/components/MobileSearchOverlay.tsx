@@ -330,7 +330,7 @@ const MobileSearchOverlay: React.FC<MobileSearchOverlayProps> = ({ categories, o
                 +91 90344 40673
               </a>
               <a
-                href={`https://wa.me/919034440673?text=Hi%2C%20I%20was%20looking%20for%20%22${encodeURIComponent(query)}%22%20on%20AMJ%20Star%20Dukandar%20but%20couldn't%20find%20it.%20Can%20you%20help%3F`}
+                href={`https://wa.me/919034440673?text=${encodeURIComponent(`Hi, I was looking for "${query}" on AMJSTAR but couldn't find it. Can you help?`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 w-full py-2.5 bg-[#25D366] text-white rounded-[10px] font-bold text-xs hover:bg-[#1db954] transition-all no-underline"
