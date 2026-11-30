@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import env from '@/config/env';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Shield, Plus, Trash2, Edit, Copy, Check, KeyRound, CheckCircle2, Store, X, Search, Loader2, AlertTriangle } from 'lucide-react';
 import Button from '@/shared/components/ui/Button';
@@ -11,7 +12,7 @@ import toast from 'react-hot-toast';
 const AVAILABLE_PERMISSIONS = [
   { id: 'product_queue', label: 'Product Queue' },
   { id: 'supplier_verify', label: 'Supplier Verify' },
-  { id: 'reseller_verify', label: 'Reseller Verify' },
+  ...(env.ENABLE_RESELLER ? [{ id: 'reseller_verify', label: 'Reseller Verify' }] : []),
   { id: 'user_management', label: 'User Management' },
   { id: 'enquiry_management', label: 'Enquiry Management' },
   { id: 'category_management', label: 'Category Management' },

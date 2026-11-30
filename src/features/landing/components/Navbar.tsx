@@ -68,7 +68,8 @@ const Navbar: React.FC = () => {
   const isAuth = useAppSelector(s => s.auth.isAuthenticated);
   const user = useAppSelector(s => s.auth.user);
   const isSupplier = user?.role === 'supplier';
-  const isReseller = user?.role === 'reseller';
+  const isResellerRole = user?.role === 'reseller';
+  const isReseller = env.ENABLE_RESELLER && isResellerRole;
   const isPartner = user?.role === 'partner';
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   const { profile: supplierProfile } = useAppSelector(s => s.supplier);
@@ -245,7 +246,7 @@ const Navbar: React.FC = () => {
                 </div>
               )}
               {isAuth && <NotificationBell />}
-              {(!isSupplier && !isReseller && !isAdmin) && (
+              {(!isSupplier && !isResellerRole && !isAdmin) && (
                 <div className="relative text-heading flex items-center cursor-pointer p-1.5 hover:text-primary transition-colors" onClick={() => navigate(ROUTES.CART)} title="View Cart">
                   <ShoppingCart size={20} />
                   {cartCount > 0 && (
@@ -361,7 +362,7 @@ const Navbar: React.FC = () => {
 
                 {isAuth && <NotificationBell />}
 
-                {(!isSupplier && !isReseller && !isAdmin) && (
+                {(!isSupplier && !isResellerRole && !isAdmin) && (
                   <div className="relative text-heading flex items-center cursor-pointer p-1 hover:text-primary transition-colors" onClick={() => navigate(ROUTES.CART)} title="View Cart">
                     <ShoppingCart size={18} />
                     {cartCount > 0 && (

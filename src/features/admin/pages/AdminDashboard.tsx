@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import env from '@/config/env';
 import { logout } from '@/features/auth/store/auth.slice';
 import { useSearchParams } from 'react-router-dom';
 import Button from '@/shared/components/ui/Button';
@@ -201,6 +202,7 @@ const AdminDashboard: React.FC = () => {
   const isScopedAdmin = user?.role === 'admin' && Array.isArray(user?.assignedSuppliers) && user.assignedSuppliers.length > 0;
 
   const filteredMenu = adminMenu.filter(item => {
+    if (item.id === 'resellers' && !env.ENABLE_RESELLER) return false;
     // Role-specific concession items:
     // - SuperAdmin reviews and approves in "Concessions" queue
     // - Sub-Admins (sales reps) fill and submit proposals in "Recommend Concession"
@@ -383,7 +385,7 @@ const AdminDashboard: React.FC = () => {
             {['suppliers', 'supplier-detail', 'supplier-products'].includes(activeTab) && (
               <SupplierVerification suppliers={allSuppliers} onVerify={handleVerifySupplier} onVerifyProduct={handleVerifyProduct} />
             )}
-            {['resellers', 'reseller-detail'].includes(activeTab) && (
+            {env.ENABLE_RESELLER && ['resellers', 'reseller-detail'].includes(activeTab) && (
               <ResellerVerification resellers={allResellers} onVerify={handleVerifyReseller} />
             )}
             {activeTab === 'users' && (

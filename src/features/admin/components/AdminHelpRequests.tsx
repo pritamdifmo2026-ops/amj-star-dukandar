@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import env from '@/config/env';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Phone, Mail, MessageSquare, Clock, CheckCircle, Send, X, User } from 'lucide-react';
 import adminService from '../services/admin.service';
@@ -94,7 +95,7 @@ const AdminHelpRequests: React.FC = () => {
             <option value="all">All Roles</option>
             <option value="buyer">Buyers</option>
             <option value="supplier">Suppliers</option>
-            <option value="reseller">Resellers</option>
+            {env.ENABLE_RESELLER && <option value="reseller">Resellers</option>}
           </select>
         </div>
       </div>

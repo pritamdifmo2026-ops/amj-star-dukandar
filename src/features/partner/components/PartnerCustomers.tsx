@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import env from '@/config/env';
 import { Users, Search, Store, ShoppingBag, LifeBuoy, Phone, Mail, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -51,7 +52,7 @@ const PartnerCustomers: React.FC<{
       userId: b._id,
       kind: 'buyer' as const,
       name: b.name || 'Buyer',
-      roleLabel: b.role === 'reseller' ? 'Reseller' : 'Bulk buyer / retailer',
+      roleLabel: (env.ENABLE_RESELLER && b.role === 'reseller') ? 'Reseller' : 'Bulk buyer / retailer',
       phone: b.phone,
       email: b.email,
       statusText: b.isActive === false ? 'Inactive' : 'Active',

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import env from '@/config/env';
 import {
   Power, Search, RotateCcw, Users, ShoppingBag, Store,
   TrendingUp, Calendar, ArrowUpDown, Building, Phone, Mail,
@@ -368,15 +369,19 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onToggleStatus }
 
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider">Buyers & Resellers</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider">
+              {env.ENABLE_RESELLER ? 'Buyers & Resellers' : 'Buyers'}
+            </span>
             <ShoppingBag size={15} className="text-indigo-500" />
           </div>
           <div className="text-xl font-black text-slate-900 leading-tight">
             {overallStats.buyers} <span className="text-xs font-semibold text-slate-400 font-sans">buyers</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            + {overallStats.resellers} resellers enrolled
-          </div>
+          {env.ENABLE_RESELLER && (
+            <div className="text-[11px] text-slate-500 mt-1">
+              + {overallStats.resellers} resellers enrolled
+            </div>
+          )}
         </div>
 
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
@@ -415,7 +420,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onToggleStatus }
               ['buyer', `Buyers (${overallStats.buyers})`],
               ['supplier', `Sellers (${overallStats.suppliers})`],
               ['partner', `Partners (${overallStats.partners})`],
-              ['reseller', `Resellers (${overallStats.resellers})`],
+              ...(env.ENABLE_RESELLER ? ([['reseller', `Resellers (${overallStats.resellers})`]] as Array<[RoleFilterKey, string]>) : []),
               ['admin', `Admins (${overallStats.admins})`],
             ] as Array<[RoleFilterKey, string]>
           ).map(([key, label]) => (

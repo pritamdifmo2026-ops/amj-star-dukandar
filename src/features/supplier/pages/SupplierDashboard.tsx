@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import env from '@/config/env';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/auth.slice';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -150,7 +151,7 @@ const SupplierDashboard: React.FC = () => {
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'inventory', label: 'My Products', icon: Package },
     { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: activeOrderCount || undefined },
-    { id: 'partnerships', label: 'Reseller Partnerships', icon: Handshake },
+    ...(env.ENABLE_RESELLER ? [{ id: 'partnerships', label: 'Reseller Partnerships', icon: Handshake }] : []),
     { id: 'enquiry', label: 'Enquiry', icon: MessageCircle, badge: unreadEnquiries || undefined },
     { id: 'quotations', label: 'Quotations', icon: FileText },
     { id: 'store', label: 'Front Store', icon: Store },
@@ -481,7 +482,7 @@ const SupplierDashboard: React.FC = () => {
         {activeView === 'billing'  && <BillingManagement setActiveView={setActiveView} />}
         {activeView === 'concessions' && <SupplierConcessionRequest />}
         {activeView === 'reports'  && <SupplierReports />}
-        {activeView === 'partnerships' && <SupplierPartnerships />}
+        {env.ENABLE_RESELLER && activeView === 'partnerships' && <SupplierPartnerships />}
         {activeView === 'reviews' && <div className="p-5"><SupplierReviews /></div>}
         {activeView === 'settings' && <SupplierSettings profile={profile} />}
         {activeView === 'notifications' && <NotificationsView />}

@@ -1,4 +1,5 @@
 import React from 'react';
+import env from '@/config/env';
 import { Users, Store, Clock, Package, CheckCircle, TrendingUp, Shield, ShoppingBag, IndianRupee, BadgePercent, Share2 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -38,8 +39,8 @@ const DashboardOverview: React.FC<DashboardOverviewProps> = ({ stats }) => {
 
   const userData = [
     { name: 'Suppliers', value: stats.totalSuppliers },
-    { name: 'Resellers', value: stats.totalResellers },
-    { name: 'Buyers', value: Math.max(0, stats.totalUsers - stats.totalSuppliers - stats.totalResellers) },
+    ...(env.ENABLE_RESELLER ? [{ name: 'Resellers', value: stats.totalResellers }] : []),
+    { name: 'Buyers', value: Math.max(0, stats.totalUsers - stats.totalSuppliers - (env.ENABLE_RESELLER ? stats.totalResellers : 0)) },
   ];
 
   const totalProductsCount = stats.totalProducts;
@@ -54,8 +55,12 @@ const DashboardOverview: React.FC<DashboardOverviewProps> = ({ stats }) => {
     { icon: <Clock size={20} />, label: 'Pending KYC', val: stats.pendingVerifications, cls: 'bg-[#fffbeb] text-[#a16207]' },
     { icon: <Package size={20} />, label: 'Pending Products', val: stats.pendingProducts, cls: 'bg-[#fdf4ff] text-[#9333ea]' },
     { icon: <CheckCircle size={20} />, label: 'Active Users', val: stats.activeUsers, cls: 'bg-[#f0fdf4] text-[#15803d]' },
-    { icon: <TrendingUp size={20} color="oklch(0.55 0.16 38)" />, label: 'Total Resellers', val: stats.totalResellers, cls: 'bg-[#fff7ed] text-[#c2410c]' },
-    { icon: <Shield size={20} color="#e11d48" />, label: 'Pending Resellers', val: stats.pendingResellers, cls: 'bg-[#fef2f2] text-[#dc2626]' },
+    ...(env.ENABLE_RESELLER
+      ? [
+          { icon: <TrendingUp size={20} color="oklch(0.55 0.16 38)" />, label: 'Total Resellers', val: stats.totalResellers, cls: 'bg-[#fff7ed] text-[#c2410c]' },
+          { icon: <Shield size={20} color="#e11d48" />, label: 'Pending Resellers', val: stats.pendingResellers, cls: 'bg-[#fef2f2] text-[#dc2626]' },
+        ]
+      : []),
     { icon: <ShoppingBag size={20} />, label: 'Total Orders', val: stats.totalOrders ?? 0, cls: 'bg-[#f0f9ff] text-[#0369a1]' },
   ];
 
@@ -194,7 +199,9 @@ const DashboardOverview: React.FC<DashboardOverviewProps> = ({ stats }) => {
           <div className="flex flex-col gap-5 mt-2">
             {[
               { label: 'Supplier KYC', pct: (stats.activeUsers / (stats.totalUsers || 1)) * 100, color: '#10b981' },
-              { label: 'Reseller Onboarding', pct: (stats.totalResellers / ((stats.totalResellers + stats.pendingResellers) || 1)) * 100, color: 'oklch(0.55 0.16 38)' },
+              ...(env.ENABLE_RESELLER
+                ? [{ label: 'Reseller Onboarding', pct: (stats.totalResellers / ((stats.totalResellers + stats.pendingResellers) || 1)) * 100, color: 'oklch(0.55 0.16 38)' }]
+                : []),
               { label: 'Product Queue', pct: ((totalProductsCount - stats.pendingProducts) / (totalProductsCount || 1)) * 100, color: '#f59e0b' },
             ].map(({ label, pct, color }) => (
               <div key={label} className="flex justify-between items-center gap-3">

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import env from '@/config/env';
 import { Copy, Share2, Link2, Store, ShoppingBag, Users, QrCode, MessageCircle, Check } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import toast from 'react-hot-toast';
@@ -136,7 +137,7 @@ const PartnerShareLinks: React.FC<{
       />
 
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-        {LINK_SPECS.map((spec) => {
+        {LINK_SPECS.filter((spec) => env.ENABLE_RESELLER || spec.key !== 'reseller').map((spec) => {
           const url = referralLinks?.[spec.key] || '';
           const Icon = spec.icon;
           return (

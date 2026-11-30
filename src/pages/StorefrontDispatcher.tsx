@@ -1,7 +1,9 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
+import env from '@/config/env';
 import PublicStoreFrontSupplier from './PublicStoreFront';
 import PublicStorefrontReseller from '@/features/reseller/pages/PublicStorefront';
+import NotFound from './NotFound';
 
 const StorefrontDispatcher: React.FC = () => {
   const { idOrSlug } = useParams<{ idOrSlug: string }>();
@@ -11,9 +13,11 @@ const StorefrontDispatcher: React.FC = () => {
 
   if (isSupplier) {
     return <PublicStoreFrontSupplier />;
-  } else {
-    return <PublicStorefrontReseller />;
   }
+  if (!env.ENABLE_RESELLER) {
+    return <NotFound />;
+  }
+  return <PublicStorefrontReseller />;
 };
 
 export default StorefrontDispatcher;
