@@ -701,6 +701,15 @@ const SupplierVerification: React.FC<SupplierVerificationProps> = ({ suppliers, 
           </div>
           <CommissionRateEditor supplierId={selectedSupplier._id} currentRate={(selectedSupplier as any).commissionRate} />
           <AdminContactEditor supplierId={selectedSupplier._id} currentContact={selectedSupplier.assignedAdminContact} />
+          {selectedSupplier.onboardedBy?.name && (
+            <div className="p-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-[10px] text-xs">
+              <span className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block">Onboarded By (Sales Team)</span>
+              <p className="font-bold text-[#0f172a] m-0 mt-1">
+                {selectedSupplier.onboardedBy.name}
+                {selectedSupplier.onboardedBy.phone ? ` · ${selectedSupplier.onboardedBy.phone}` : ''}
+              </p>
+            </div>
+          )}
           {selectedSupplier.kycStatus === 'VERIFIED' && (
             <TrustAutomationEditor supplierId={selectedSupplier._id} autoLiveActive={!!selectedSupplier.autoLiveProducts} />
           )}

@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 const AVAILABLE_PERMISSIONS = [
   { id: 'product_queue', label: 'Product Queue' },
   { id: 'supplier_verify', label: 'Supplier Verify' },
+  { id: 'supplier_onboard', label: 'Supplier Onboard' },
   ...(env.ENABLE_RESELLER ? [{ id: 'reseller_verify', label: 'Reseller Verify' }] : []),
   { id: 'user_management', label: 'User Management' },
   { id: 'enquiry_management', label: 'Enquiry Management' },
@@ -28,6 +29,7 @@ const AVAILABLE_PERMISSIONS = [
   { id: 'help_requests', label: 'Help Requests' },
   { id: 'supplier_plans', label: 'Supplier Memberships' },
   { id: 'unmatched_deals', label: 'Unmatured Deals' },
+  { id: 'concessions', label: 'Recommend Concessions' },
 ];
 
 export const ControlAuthority: React.FC = () => {

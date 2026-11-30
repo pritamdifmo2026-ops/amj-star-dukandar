@@ -7,7 +7,7 @@ import Button from '@/shared/components/ui/Button';
 import Modal from '@/shared/components/ui/Modal';
 import MessageModal from '@/shared/components/ui/MessageModal';
 import Sidebar, { type MenuItem } from '@/shared/components/layout/Sidebar';
-import { ShieldCheck, Users, BarChart3, Package, Tags, Menu, Image as ImageIcon, MessageSquare, Settings, Wallet, TrendingUp, FileText, AlertTriangle, CreditCard, Video, LogOut, Megaphone, Briefcase, Store, HeartCrack, HandCoins } from 'lucide-react';
+import { ShieldCheck, Users, BarChart3, Package, Tags, Menu, Image as ImageIcon, MessageSquare, Settings, Wallet, TrendingUp, FileText, AlertTriangle, CreditCard, Video, LogOut, Megaphone, Briefcase, Store, HeartCrack, HandCoins, UserPlus } from 'lucide-react';
 import logo from '@/assets/logoo.png';
 import { useQuery } from '@tanstack/react-query';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
@@ -28,6 +28,7 @@ import AdminWithdrawals from '../components/AdminWithdrawals';
 import AdminEarnings from '../components/AdminEarnings';
 import AdminHelpRequests from '../components/AdminHelpRequests';
 import AdminPerformance from '../components/AdminPerformance';
+import AdminSalesOnboardSupplier from '../components/AdminSalesOnboardSupplier';
 import AdminDisputes from '../components/AdminDisputes';
 import BuyerQueries from '../components/BuyerQueries';
 import ControlAuthority from '../components/ControlAuthority';
@@ -51,6 +52,7 @@ const tabLabel: Record<string, string> = {
   stats: '',
   'assigned-sellers': 'Assigned Sellers',
   suppliers: 'Supplier Verifications',
+  'onboard-supplier': 'Onboard Supplier',
   'supplier-detail': 'Supplier Profile',
   'supplier-products': 'Supplier Products',
   resellers: 'Reseller Verifications',
@@ -174,6 +176,7 @@ const AdminDashboard: React.FC = () => {
   const adminMenu: MenuItem[] = [
     { id: 'stats', label: 'Overview', icon: BarChart3 },
     { id: 'suppliers', label: 'Manage Suppliers', icon: Users },
+    { id: 'onboard-supplier', label: 'Onboard Supplier', icon: UserPlus },
     { id: 'resellers', label: 'Manage Resellers', icon: Users },
     { id: 'partners', label: 'Manage Partners', icon: Users, badge: pendingPartnersCount || undefined },
     { id: 'users', label: 'User Management', icon: Users },
@@ -216,6 +219,7 @@ const AdminDashboard: React.FC = () => {
       if (isScopedAdmin) return false;
       return hasPermission('supplier_verify');
     }
+    if (item.id === 'onboard-supplier') return hasPermission('supplier_onboard');
     if (item.id === 'resellers') return hasPermission('reseller_verify');
     if (item.id === 'partners') return hasPermission('user_management');
     if (item.id === 'users') return hasPermission('user_management');
@@ -420,6 +424,7 @@ const AdminDashboard: React.FC = () => {
             )}
             {activeTab === 'concessions' && user?.role === 'superadmin' && <AdminConcessions />}
             {activeTab === 'sales-recommend' && <AdminSalesRecommendConcession />}
+            {activeTab === 'onboard-supplier' && <AdminSalesOnboardSupplier />}
             {activeTab === 'meeting-requests' && <AdminMeetingRequests />}
             {activeTab === 'control-authority' && user?.role === 'superadmin' && <ControlAuthority />}
           </div>

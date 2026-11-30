@@ -377,6 +377,41 @@ const adminService = {
     await api.delete(`/admin/sub-admins/${id}`);
   },
 
+  sendSupplierOnboardOtp: async (type: 'phone' | 'email', identifier: string) => {
+    const res = await api.post('/admin/suppliers/onboard/send-otp', { type, identifier });
+    return res.data as { success: boolean; message: string };
+  },
+
+  onboardSupplierBySales: async (payload: {
+    name: string;
+    businessName: string;
+    phone: string;
+    phoneOtp: string;
+    email: string;
+    emailOtp: string;
+    panNumber: string;
+    panDocumentUrl: string;
+    gstin?: string;
+    gstDocumentUrl?: string;
+    city?: string;
+    state?: string;
+    tier?: string;
+    salesPhone?: string;
+    concession?: {
+      type: string;
+      proposal: Record<string, unknown>;
+      reason: string;
+    };
+  }) => {
+    const res = await api.post('/admin/suppliers/onboard', payload);
+    return res.data as {
+      success: boolean;
+      message: string;
+      supplier: AdminSupplier;
+      concessionRequest?: { _id: string; status: string; type: string } | null;
+    };
+  },
+
   changeAdminPassword: async (newPassword: string): Promise<void> => {
     await api.post('/admin/change-password', { newPassword });
   },

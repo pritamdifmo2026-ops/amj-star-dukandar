@@ -29,6 +29,11 @@ export interface AdminSupplier {
   phone: string;
   commissionRate?: number;
   assignedAdminContact?: string;
+  onboardedBy?: {
+    userId?: string;
+    name?: string;
+    phone?: string;
+  };
   kycStatus: 'PENDING' | 'VERIFIED' | 'REJECTED';
   onboardingStatus?: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | string;
   verifiedByAdmin: boolean;
