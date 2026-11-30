@@ -1,13 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle } from 'lucide-react';
+import env from '@/config/env';
 import MainLayout from '@/shared/layout/MainLayout';
 import { ROUTES } from '@/shared/constants/routes';
 
 const stepCards = [
   { n: '1', title: 'Register & Verify', desc: 'Complete your business profile and upload KYC documents to become a verified supplier.' },
   { n: '2', title: 'List Products', desc: 'Use our bulk upload tools to list your entire catalog with wholesale pricing and MOQs.' },
-  { n: '3', title: 'Receive Orders', desc: 'Get notified instantly when buyers or resellers place orders for your products.' },
+  {
+    n: '3',
+    title: 'Receive Orders',
+    desc: env.ENABLE_RESELLER
+      ? 'Get notified instantly when buyers or resellers place orders for your products.'
+      : 'Get notified instantly when verified B2B buyers place orders for your products.',
+  },
   { n: '4', title: 'Get Paid Fast', desc: 'Payments are settled directly to your bank account as soon as delivery is confirmed.' },
 ];
 

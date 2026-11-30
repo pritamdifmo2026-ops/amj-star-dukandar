@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import env from '@/config/env';
 import { toast } from 'react-hot-toast';
 import {
   ShoppingCart, ArrowLeft, ShieldCheck, Star, Package, Truck, Heart,
@@ -789,7 +790,9 @@ const ProductDetail: React.FC = () => {
             This action is only available for buyer accounts.
           </p>
           <p className="text-sm text-[#64748b] leading-relaxed">
-            Suppliers, resellers, and admins have separate dashboards and cannot add to cart, place orders, or chat as a buyer. Please log in with a buyer account to continue.
+            {env.ENABLE_RESELLER
+              ? 'Suppliers, resellers, and admins have separate dashboards and cannot add to cart, place orders, or chat as a buyer. Please log in with a buyer account to continue.'
+              : 'Suppliers, partners, and admins have separate dashboards and cannot add to cart, place orders, or chat as a buyer. Please log in with a buyer account to continue.'}
           </p>
         </div>
       </Modal>

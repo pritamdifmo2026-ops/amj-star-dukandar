@@ -691,19 +691,21 @@ const Navbar: React.FC = () => {
             </div>
           </Link>
 
-          <Link
-            to="/help/resellers"
-            onClick={() => { setIsHelpOpen(false); setMobileOpen(false); }}
-            className="flex items-center gap-3 p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl border border-gray-100 bg-white hover:border-[#06b6d4]/40 hover:bg-[#06b6d4]/5 transition-all group no-underline shadow-xs"
-          >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#ecfeff] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <RefreshCw size={18} className="text-[#06b6d4]" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs sm:text-sm font-bold text-heading m-0 mb-0.5 group-hover:text-[#06b6d4] transition-colors">Help for Resellers</p>
-              <p className="text-[11px] sm:text-xs text-body m-0 leading-normal line-clamp-2">Storefront setup, supplier partners, and lead handling.</p>
-            </div>
-          </Link>
+          {env.ENABLE_RESELLER && (
+            <Link
+              to="/help/resellers"
+              onClick={() => { setIsHelpOpen(false); setMobileOpen(false); }}
+              className="flex items-center gap-3 p-2.5 sm:p-3.5 rounded-lg sm:rounded-xl border border-gray-100 bg-white hover:border-[#06b6d4]/40 hover:bg-[#06b6d4]/5 transition-all group no-underline shadow-xs"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#ecfeff] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <RefreshCw size={18} className="text-[#06b6d4]" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-heading m-0 mb-0.5 group-hover:text-[#06b6d4] transition-colors">Help for Resellers</p>
+                <p className="text-[11px] sm:text-xs text-body m-0 leading-normal line-clamp-2">Storefront setup, supplier partners, and lead handling.</p>
+              </div>
+            </Link>
+          )}
         </div>
       </Modal>
 

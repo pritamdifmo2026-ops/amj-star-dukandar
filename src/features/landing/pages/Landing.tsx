@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import env from '@/config/env';
 import toast from 'react-hot-toast';
 import {
   ShieldCheck, Truck, BadgeCheck, Sprout, Cpu, Utensils,
@@ -721,7 +722,9 @@ const Landing: React.FC = () => {
             Enquiries can only be sent from buyer accounts.
           </p>
           <p className="text-sm text-[#64748b] leading-relaxed">
-            Suppliers, resellers, and admins have separate dashboards and cannot negotiate or send bulk enquiries to suppliers. Please log in with a buyer account to continue.
+            {env.ENABLE_RESELLER
+              ? 'Suppliers, resellers, and admins have separate dashboards and cannot negotiate or send bulk enquiries to suppliers. Please log in with a buyer account to continue.'
+              : 'Suppliers, partners, and admins have separate dashboards and cannot negotiate or send bulk enquiries to suppliers. Please log in with a buyer account to continue.'}
           </p>
         </div>
       </Modal>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import env from '@/config/env';
 import { PackagePlus, ArrowLeft, Info } from 'lucide-react';
 import { productApi } from '../services/product.api';
 import ProductForm from '../components/ProductForm';
@@ -64,7 +65,9 @@ const AddProduct: React.FC = () => {
                     'Use clear, high-resolution images for better visibility.',
                     'Provide a detailed description to build trust with buyers.',
                     'Ensure your GST rate is accurate for legal compliance.',
-                    'Setting a competitive wholesale price attracts more resellers.',
+                    env.ENABLE_RESELLER
+                      ? 'Setting a competitive wholesale price attracts more resellers.'
+                      : 'Setting a competitive wholesale price attracts more bulk buyers.',
                   ].map(tip => (
                     <li key={tip} className="text-sm text-body leading-relaxed pl-3 border-l-2 border-border">{tip}</li>
                   ))}

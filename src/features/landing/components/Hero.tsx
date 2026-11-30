@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import env from '@/config/env';
 import { ROUTES } from '@/shared/constants/routes';
 import { ArrowRight } from 'lucide-react';
 import heroImage from '@/assets/images/user.png';
@@ -86,12 +87,15 @@ const Hero: React.FC = () => {
 
           <h1 className="font-display text-[clamp(1.5rem,5vw,2.8rem)] leading-snug text-heading mb-4 font-normal max-w-full break-words">
             <span className="text-primary italic">AMJSTAR</span>{' '}
-            connects wholesalers, suppliers, and resellers with a smarter B2B wholesale platform.
+            {env.ENABLE_RESELLER
+              ? 'connects wholesalers, suppliers, and resellers with a smarter B2B wholesale platform.'
+              : 'connects wholesalers, suppliers, and bulk buyers with a smarter B2B wholesale platform.'}
           </h1>
 
           <p className="font-sans text-sm sm:text-base text-body mb-6 max-w-[600px] leading-relaxed max-[1100px]:mx-auto max-[1100px]:mb-8">
-            AMJSTAR connects wholesalers, local retail resellers, and business
-            buyers in one trade network. Quote-based ordering and bulk fulfillment.
+            {env.ENABLE_RESELLER
+              ? 'AMJSTAR connects wholesalers, local retail resellers, and business buyers in one trade network. Quote-based ordering and bulk fulfillment.'
+              : 'AMJSTAR connects wholesalers, verified suppliers, and business buyers in one trade network. Quote-based ordering and bulk fulfillment.'}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3.5 mb-8 max-[1100px]:justify-center w-full sm:w-auto items-center">

@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 const parseModeToRole = (mode: string | null): 'buyer' | 'reseller' | 'supplier' | 'partner' => {
   const m = mode?.toLowerCase();
   if (m === 'supplier' || m === 'seller') return 'supplier';
-  if (m === 'reseller') return 'reseller';
+  if (m === 'reseller' && env.ENABLE_RESELLER) return 'reseller';
   if (m === 'partner') return 'partner';
   return 'buyer';
 };

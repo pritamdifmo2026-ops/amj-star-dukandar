@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import env from '@/config/env';
 import { Heart, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
@@ -135,7 +136,9 @@ const ProductCard: React.FC<Props> = ({ product, variant = 'default', showAddToC
           This action is only available for buyer accounts.
         </p>
         <p className="text-sm text-[#64748b] leading-relaxed">
-          Suppliers, resellers, and admins have separate dashboards and cannot add to cart or place orders. Please log in with a buyer account to continue.
+          {env.ENABLE_RESELLER
+            ? 'Suppliers, resellers, and admins have separate dashboards and cannot add to cart or place orders. Please log in with a buyer account to continue.'
+            : 'Suppliers, partners, and admins have separate dashboards and cannot add to cart or place orders. Please log in with a buyer account to continue.'}
         </p>
       </div>
     </Modal>

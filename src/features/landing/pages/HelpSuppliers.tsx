@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, MessageSquare } from 'lucide-react';
+import env from '@/config/env';
 import MainLayout from '@/shared/layout/MainLayout';
 import { useAppSelector } from '@/store/hooks';
 import adminService from '@/features/admin/services/admin.service';
@@ -113,7 +114,9 @@ const HelpSuppliers: React.FC = () => {
                     Who can see my catalog?
                   </summary>
                   <p className="text-xs text-body leading-relaxed pl-2 border-l-2 border-primary/20">
-                    Your public catalog is visible to everyone on the platform. Detailed pricing and private product sheets are only visible to approved buyers or resellers.
+                    {env.ENABLE_RESELLER
+                      ? 'Your public catalog is visible to everyone on the platform. Detailed pricing and private product sheets are only visible to approved buyers or resellers.'
+                      : 'Your public catalog is visible to everyone on the platform. Detailed pricing and private product sheets are only visible to approved buyers.'}
                   </p>
                 </details>
               </div>
