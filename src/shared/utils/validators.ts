@@ -25,3 +25,45 @@ export function isRequired(value: string): boolean {
 export function minLength(value: string, min: number): boolean {
   return value.trim().length >= min;
 }
+
+export type KycDocStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
+
+export interface KycDocValue {
+  number?: string;
+  documentUrl?: string;
+  mimeType?: string;
+  uploadedAt?: string;
+  status?: KycDocStatus;
+  verifiedAt?: string;
+  rejectionReason?: string;
+}
+
+export const KYC_ALLOWED_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+export const KYC_ALLOWED_EXT_RE = /\.(jpg|jpeg|png|pdf)$/i;
+
+export function validateKycFieldValue(
+  type: 'pan' | 'gst',
+  value: KycDocValue | undefined,
+  required = false
+): string | undefined {
+  const label = type === 'pan' ? 'PAN' : 'GSTIN';
+  const num = (value?.number || '').trim().toUpperCase();
+  const docUrl = (value?.documentUrl || '').trim();
+
+  if (!num && !docUrl) {
+    return required ? `${label} number and document upload are required` : undefined;
+  }
+  if (!num && docUrl) {
+    return `${label} number is required when uploading a ${label} document`;
+  }
+  if (type === 'pan' && !isValidPAN(num)) {
+    return 'Valid 10-character PAN is required (e.g. ABCDE1234F)';
+  }
+  if (type === 'gst' && !isValidGSTIN(num)) {
+    return 'Invalid GSTIN format (15 characters, e.g. 22AAAAA0000A1Z5)';
+  }
+  if (!docUrl) {
+    return `${label} document upload (JPG, PNG, or PDF) is required`;
+  }
+  return undefined;
+}

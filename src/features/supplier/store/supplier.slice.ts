@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { KycDocValue } from '@/shared/components/ui/KycField';
 
 export const SupplierTier = {
   VERIFIED: 'VERIFIED',
@@ -124,6 +125,10 @@ interface SupplierProfile {
   pendingUpgrade?: PendingUpgrade;
   maxProducts?: number;
   businessDetails?: BusinessDetails;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   user?: SupplierUser;
   assignedAdminContact?: string;
   accountManagerName?: string;

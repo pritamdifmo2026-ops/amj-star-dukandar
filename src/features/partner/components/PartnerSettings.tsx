@@ -9,6 +9,8 @@ import {
 import { dateTime, shortDate } from './partner.format';
 import partnerService, { isPartnerPending, type PartnerProfile } from '../services/partner.service';
 import PartnerHelplineCard from './PartnerHelplineCard';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
 
 const STATUS_COPY: Record<string, { label: string; tone: Tone; blurb: string }> = {
   active: {
@@ -39,7 +41,6 @@ const STATUS_COPY: Record<string, { label: string; tone: Tone; blurb: string }> 
 };
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 function maskAccount(acc?: string): string {
   if (!acc) return '';
@@ -56,8 +57,20 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
     businessName: partner?.businessName || '',
     city: partner?.city || '',
     state: partner?.state || '',
-    panNumber: partner?.panNumber || '',
-    gstin: partner?.gstin || '',
+  });
+  const [panDoc, setPanDoc] = useState<KycDocValue>({
+    number: partner?.kyc?.pan?.number || partner?.panNumber || '',
+    documentUrl: partner?.kyc?.pan?.documentUrl || '',
+    mimeType: partner?.kyc?.pan?.mimeType,
+    status: partner?.kyc?.pan?.status,
+    rejectionReason: partner?.kyc?.pan?.rejectionReason,
+  });
+  const [gstDoc, setGstDoc] = useState<KycDocValue>({
+    number: partner?.kyc?.gst?.number || partner?.gstin || '',
+    documentUrl: partner?.kyc?.gst?.documentUrl || '',
+    mimeType: partner?.kyc?.gst?.mimeType,
+    status: partner?.kyc?.gst?.status,
+    rejectionReason: partner?.kyc?.gst?.rejectionReason,
   });
 
   const hasBank = !!(
@@ -67,11 +80,20 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
   );
   const hasUpi = !!partner?.bankDetails?.upiId;
 
-  const currentPan = (form.panNumber || '').trim().toUpperCase();
+  const currentPan = (panDoc.number || '').trim().toUpperCase();
   const isValidPan = PAN_RE.test(currentPan);
 
   const mutation = useMutation({
-    mutationFn: () => partnerService.updateProfile(form),
+    mutationFn: () =>
+      partnerService.updateProfile({
+        ...form,
+        panNumber: (panDoc.number || '').trim().toUpperCase(),
+        gstin: (gstDoc.number || '').trim().toUpperCase(),
+        kyc: {
+          pan: panDoc,
+          gst: gstDoc,
+        },
+      }),
     onSuccess: () => {
       toast.success('Profile saved');
       queryClient.invalidateQueries({ queryKey: ['partner', 'dashboard'] });
@@ -92,15 +114,11 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
       errs.fullName = 'Your name is required';
     }
 
-    const cleanPan = form.panNumber.trim().toUpperCase();
-    if (cleanPan && !PAN_RE.test(cleanPan)) {
-      errs.panNumber = 'Valid 10-character PAN is required (e.g. ABCDE1234F)';
-    }
+    const panErr = validateKycFieldValue('pan', panDoc, true);
+    if (panErr) errs.panNumber = panErr;
 
-    const cleanGst = form.gstin.trim().toUpperCase();
-    if (cleanGst && !GSTIN_RE.test(cleanGst)) {
-      errs.gstin = 'Invalid GSTIN format (15 characters, e.g. 22AAAAA0000A1Z5)';
-    }
+    const gstErr = validateKycFieldValue('gst', gstDoc, false);
+    if (gstErr) errs.gstin = gstErr;
 
     setSettingsErrors(errs);
     const keys = Object.keys(errs);
@@ -318,10 +336,19 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
           </div>
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-            <div>
-              <div className="flex items-center justify-between">
-                <FieldLabel>PAN number</FieldLabel>
-                {isValidPan ? (
+            <KycField
+              type="pan"
+              required
+              label="PAN number"
+              value={panDoc}
+              onChange={(next) => {
+                setPanDoc(next);
+                if (settingsErrors.panNumber) setSettingsErrors((prev) => ({ ...prev, panNumber: '' }));
+              }}
+              error={settingsErrors.panNumber}
+              inputClassName={inputCls}
+              badge={
+                isValidPan ? (
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                     5% TDS · Sec 194H
                   </span>
@@ -329,52 +356,28 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
                   <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     20% TDS · Sec 206AA
                   </span>
-                )}
-              </div>
-              <input
-                value={form.panNumber}
-                onChange={(e) => {
-                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-                  setForm({ ...form, panNumber: val });
-                  if (settingsErrors.panNumber) setSettingsErrors((prev) => ({ ...prev, panNumber: '' }));
-                }}
-                className={`${inputCls} font-mono uppercase ${settingsErrors.panNumber ? '!border-rose-500 !bg-rose-50/20' : ''}`}
-                placeholder="ABCDE1234F"
-                maxLength={10}
-              />
-              {settingsErrors.panNumber ? (
-                <p className="text-[11px] text-rose-500 font-semibold mt-1 m-0">{settingsErrors.panNumber}</p>
-              ) : isValidPan ? (
-                <p className="text-[10px] text-emerald-600 font-medium m-0 mt-1.5">
-                  ✓ Valid PAN on file. Standard 5% TDS will be deducted under Section 194H.
-                </p>
-              ) : (
-                <p className="text-[10px] text-amber-700 font-medium m-0 mt-1.5">
-                  ⚠️ A valid PAN is required to avoid penal 20% TDS under Section 206AA.
-                </p>
-              )}
-            </div>
-            <div>
-              <FieldLabel>GSTIN</FieldLabel>
-              <input
-                value={form.gstin}
-                onChange={(e) => {
-                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
-                  setForm({ ...form, gstin: val });
-                  if (settingsErrors.gstin) setSettingsErrors((prev) => ({ ...prev, gstin: '' }));
-                }}
-                className={`${inputCls} font-mono uppercase ${settingsErrors.gstin ? '!border-rose-500 !bg-rose-50/20' : ''}`}
-                placeholder="Optional (15 chars, e.g. 24AAAAA0000A1Z5)"
-                maxLength={15}
-              />
-              {settingsErrors.gstin ? (
-                <p className="text-[11px] text-rose-500 font-semibold mt-1 m-0">{settingsErrors.gstin}</p>
-              ) : (
-                <p className="text-[10px] text-[#64748b] m-0 mt-1.5">
-                  Provide your GSTIN if registered to receive input tax credit invoices.
-                </p>
-              )}
-            </div>
+                )
+              }
+              helperText={
+                isValidPan
+                  ? '✓ Valid PAN on file. Standard 5% TDS applies under Section 194H.'
+                  : '⚠️ PAN + document upload is mandatory to avoid 20% penal TDS under Section 206AA.'
+              }
+            />
+            <KycField
+              type="gst"
+              required={false}
+              label="GSTIN"
+              value={gstDoc}
+              onChange={(next) => {
+                setGstDoc(next);
+                if (settingsErrors.gstin) setSettingsErrors((prev) => ({ ...prev, gstin: '' }));
+              }}
+              error={settingsErrors.gstin}
+              inputClassName={inputCls}
+              placeholder="Optional (15 chars, e.g. 24AAAAA0000A1Z5)"
+              helperText="Provide your GSTIN and certificate if registered to receive input tax credit invoices."
+            />
           </div>
 
           <div className="flex justify-end pt-1">

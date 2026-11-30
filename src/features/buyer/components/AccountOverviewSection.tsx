@@ -9,10 +9,18 @@ import { buyerProfileApi } from '../services/buyer-profile.api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setCredentials } from '@/features/auth/store/auth.slice';
 import BuyerHelpDeskCard from './BuyerHelpDeskCard';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
 
 // Local type definitions matching the API interfaces
 type BusinessProfileData = {
   gstNumber?: string;
+  gstDocumentUrl?: string;
+  gstMimeType?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   companyName?: string;
   companyAddress?: string;
   businessDetails?: string;
@@ -32,8 +40,6 @@ type RequirementData = {
 
 
 // ─────────────────────────── helpers ───────────────────────────
-
-const GST_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 const inputCls =
   'w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2.5 text-sm text-[#1e293b] outline-none focus:border-primary transition-colors bg-white';
@@ -101,6 +107,7 @@ const AccountOverviewSection: React.FC = () => {
   const [bizEditing, setBizEditing] = useState(false);
   const [reqEditing, setReqEditing] = useState(false);
   const [bizForm, setBizForm] = useState<BusinessProfileData>(emptyBiz);
+  const [gstDoc, setGstDoc] = useState<KycDocValue>({});
   const [reqForm, setReqForm] = useState<RequirementData>(emptyReq);
   const [bizErrors, setBizErrors] = useState<Record<string, string>>({});
   const [reqErrors, setReqErrors] = useState<Record<string, string>>({});
@@ -134,14 +141,21 @@ const AccountOverviewSection: React.FC = () => {
   const validateBiz = (): boolean => {
     const errs: Record<string, string> = {};
     if (!bizForm.companyName?.trim()) errs.companyName = 'Company name is required';
-    if (bizForm.gstNumber?.trim() && !GST_REGEX.test(bizForm.gstNumber.trim().toUpperCase()))
-      errs.gstNumber = 'Invalid GST format (e.g. 22AAAAA0000A1Z5)';
+    const gstErr = validateKycFieldValue('gst', gstDoc, false);
+    if (gstErr) errs.gstNumber = gstErr;
     setBizErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const handleBizEdit = () => {
     setBizForm({ ...bizData });
+    setGstDoc({
+      number: bizData.kyc?.gst?.number || bizData.gstNumber || '',
+      documentUrl: bizData.kyc?.gst?.documentUrl || '',
+      mimeType: bizData.kyc?.gst?.mimeType,
+      status: bizData.kyc?.gst?.status,
+      rejectionReason: bizData.kyc?.gst?.rejectionReason,
+    });
     setBizErrors({});
     setBizEditing(true);
   };
@@ -155,22 +169,32 @@ const AccountOverviewSection: React.FC = () => {
     if (!validateBiz()) return;
     setBizSaving(true);
     try {
-      const payload = {
+      const cleanGst = (gstDoc.number || '').trim().toUpperCase();
+      const payload: BusinessProfileData = {
         ...bizForm,
-        gstNumber: bizForm.gstNumber?.trim().toUpperCase(),
+        gstNumber: cleanGst,
+        gstDocumentUrl: gstDoc.documentUrl || '',
+        gstMimeType: gstDoc.mimeType,
+        kyc: { gst: { ...gstDoc, number: cleanGst } },
       };
       const res = await buyerProfileApi.upsertBusinessProfile(payload);
       setBizData(res.businessProfile);
       setBizEditing(false);
       
       // Sync GSTIN to Redux auth state so it's instantly available globally (e.g. for Checkout)
-      if (user && payload.gstNumber !== undefined) {
-        dispatch(setCredentials({ user: { ...user, gstin: payload.gstNumber } }));
+      if (user) {
+        dispatch(setCredentials({
+          user: {
+            ...user,
+            gstin: cleanGst,
+            kyc: { ...(user.kyc || {}), gst: res.businessProfile.kyc?.gst },
+          },
+        }));
       }
       
       toast.success('Business profile saved!');
-    } catch {
-      toast.error('Failed to save business profile.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to save business profile.');
     } finally {
       setBizSaving(false);
     }
@@ -337,17 +361,22 @@ const AccountOverviewSection: React.FC = () => {
           {bizEditing ? (
             <div className="grid grid-cols-2 gap-x-5 gap-y-4 max-sm:grid-cols-1">
 
-              {/* GST Number */}
+              {/* GST Number + Document */}
               <div>
-                <label className={labelCls}>GST Number</label>
-                <input
-                  value={bizForm.gstNumber ?? ''}
-                  onChange={e => updateBiz('gstNumber', e.target.value.toUpperCase())}
+                <KycField
+                  type="gst"
+                  required={false}
+                  label="GST Number"
+                  value={gstDoc}
+                  onChange={(next) => {
+                    setGstDoc(next);
+                    if (bizErrors.gstNumber) setBizErrors(prev => { const n = { ...prev }; delete n.gstNumber; return n; });
+                  }}
+                  error={bizErrors.gstNumber}
+                  inputClassName={inputCls}
+                  labelClassName={labelCls}
                   placeholder="e.g. 22AAAAA0000A1Z5"
-                  maxLength={15}
-                  className={bizErrors.gstNumber ? errorInputCls : inputCls}
                 />
-                {bizErrors.gstNumber && <p className="text-xs text-[#dc2626] mt-1 m-0">{bizErrors.gstNumber}</p>}
               </div>
 
               {/* Company Name */}
@@ -422,7 +451,23 @@ const AccountOverviewSection: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-x-8 gap-y-5 max-sm:grid-cols-1">
-              <FieldView icon={<Hash size={15} />} label="GST Number" value={bizData.gstNumber} />
+              <div>
+                <FieldView icon={<Hash size={15} />} label="GST Number" value={bizData.gstNumber} />
+                {bizData.kyc?.gst?.documentUrl ? (
+                  <a
+                    href={bizData.kyc.gst.documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-[11px] font-semibold text-emerald-700 hover:underline ml-7 mt-1"
+                  >
+                    View GST Document ({bizData.kyc.gst.status || 'PENDING'})
+                  </a>
+                ) : bizData.gstNumber ? (
+                  <span className="inline-block text-[11px] font-semibold text-amber-700 ml-7 mt-1">
+                    GST document missing
+                  </span>
+                ) : null}
+              </div>
               <FieldView icon={<Building2 size={15} />} label="Company Name" value={bizData.companyName} />
               <FieldView icon={<Tag size={15} />} label="Business Category" value={bizData.businessCategory} />
               <FieldView icon={<BarChart2 size={15} />} label="Raw Material Estimate" value={bizData.rawMaterialEstimate} />

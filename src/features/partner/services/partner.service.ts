@@ -1,4 +1,5 @@
 import apiClient from '@/api/client';
+import type { KycDocValue } from '@/shared/components/ui/KycField';
 
 export interface PartnerBankDetails {
   accountHolderName?: string;
@@ -37,6 +38,10 @@ export interface PartnerProfile {
   businessName?: string;
   panNumber?: string;
   gstin?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   city?: string;
   state?: string;
   commissionSharePercent: number;
@@ -103,6 +108,10 @@ export interface PopulatedPartnerSummary {
   phone?: string;
   panNumber?: string;
   gstin?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   businessName?: string;
 }
 
@@ -391,6 +400,7 @@ export const partnerService = {
     businessName?: string;
     panNumber?: string;
     gstin?: string;
+    kyc?: { pan?: KycDocValue; gst?: KycDocValue };
     city?: string;
     state?: string;
     bankDetails?: PartnerBankDetails;
@@ -526,6 +536,7 @@ export const partnerService = {
     businessName?: string;
     panNumber?: string;
     gstin?: string;
+    kyc?: { pan?: KycDocValue; gst?: KycDocValue };
     city?: string;
     state?: string;
   }) {

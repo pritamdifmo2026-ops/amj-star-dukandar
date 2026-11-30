@@ -26,6 +26,8 @@ import { indiaStates, stateCityMap } from '@/utils/indiaAddressData';
 import { useLocateMe } from '@/shared/hooks/useLocateMe';
 import Navbar from '@/features/landing/components/Navbar';
 import Modal from '@/shared/components/ui/Modal';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
 import AccountOverviewSection from '@/features/buyer/components/AccountOverviewSection';
 import MyRequirementsList from '@/features/buyer/components/MyRequirementsList';
 import BuyerHelpDeskCard from '@/features/buyer/components/BuyerHelpDeskCard';
@@ -77,7 +79,13 @@ const Profile: React.FC = () => {
   const [isEditingInfo, setIsEditingInfo] = useState(false);
   const [editName, setEditName] = useState(user?.name || '');
   const [editEmail, setEditEmail] = useState(user?.email || '');
-  const [editGstin, setEditGstin] = useState(user?.gstin || '');
+  const [gstDoc, setGstDoc] = useState<KycDocValue>({
+    number: user?.kyc?.gst?.number || user?.gstin || '',
+    documentUrl: user?.kyc?.gst?.documentUrl || '',
+    mimeType: user?.kyc?.gst?.mimeType,
+    status: user?.kyc?.gst?.status,
+    rejectionReason: user?.kyc?.gst?.rejectionReason,
+  });
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [enquiryForm, setEnquiryForm] = useState({ name: user?.name || '', phone: user?.phone || '', email: user?.email || '', message: '' });
   const [enquirySubmitting, setEnquirySubmitting] = useState(false);
@@ -411,12 +419,20 @@ const Profile: React.FC = () => {
           }
           payload.email = editEmail.trim();
         }
-        if (editGstin && editGstin.trim().length > 0) {
-          if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i.test(editGstin.trim())) {
-            toast.error('Please enter a valid Indian GST Number');
-            return;
-          }
-          payload.gstin = editGstin.trim().toUpperCase();
+        const gstErr = validateKycFieldValue('gst', gstDoc, false);
+        if (gstErr) {
+          toast.error(gstErr);
+          return;
+        }
+        const cleanGst = (gstDoc.number || '').trim().toUpperCase();
+        if (cleanGst) {
+          payload.gstin = cleanGst;
+          payload.gstDocumentUrl = gstDoc.documentUrl;
+          payload.gstMimeType = gstDoc.mimeType;
+          payload.kyc = { gst: { ...gstDoc, number: cleanGst } };
+        } else if (user.gstin) {
+          payload.gstin = '';
+          payload.gstDocumentUrl = '';
         }
         const response = await authService.updateProfile(payload);
         dispatch(setCredentials({ user: response.user }));
@@ -424,8 +440,8 @@ const Profile: React.FC = () => {
         if (editEmail !== user.email && editEmail) {
           toast.success(`Verification email sent to ${editEmail}. Please check your inbox.`);
         }
-      } catch (err) {
-        toast.error('Failed to update profile.');
+      } catch (err: any) {
+        toast.error(err?.response?.data?.message || 'Failed to update profile.');
       }
     }
   };
@@ -689,6 +705,13 @@ const Profile: React.FC = () => {
                         <div>
                           <p className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider m-0">GST Number</p>
                           <p className="text-sm text-[#0f172a] font-medium m-0 mt-0.5">{user?.gstin || 'Not provided'}</p>
+                          {user?.kyc?.gst?.documentUrl ? (
+                            <a href={user.kyc.gst.documentUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-emerald-700 hover:underline">
+                              View GST Doc ({user.kyc.gst.status || 'PENDING'})
+                            </a>
+                          ) : user?.gstin ? (
+                            <span className="text-[11px] font-semibold text-amber-700">GST document missing</span>
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -702,10 +725,15 @@ const Profile: React.FC = () => {
                         <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">Email Address</label>
                         <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} className={inputCls()} placeholder="Enter email" />
                       </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">GST Number</label>
-                        <input type="text" value={editGstin} onChange={e => setEditGstin(e.target.value.toUpperCase())} className={inputCls()} placeholder="e.g. 27ABCDE1234F1Z5" />
-                      </div>
+                      <KycField
+                        type="gst"
+                        required={false}
+                        label="GST Number"
+                        value={gstDoc}
+                        onChange={setGstDoc}
+                        inputClassName={inputCls()}
+                        placeholder="e.g. 27ABCDE1234F1Z5"
+                      />
                     </div>
                   )}
                 </div>

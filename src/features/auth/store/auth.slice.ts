@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { UserRole } from '@/shared/constants/roles';
+import type { KycDocValue } from '@/shared/components/ui/KycField';
 
 interface AuthUser {
   id: string;
@@ -21,6 +22,10 @@ interface AuthUser {
   adminRoleLabel?: string;
   assignedSuppliers?: string[];
   gstin?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   buyerRating?: number;
   buyerRatingsCount?: number;
   referredBySupplier?: string;

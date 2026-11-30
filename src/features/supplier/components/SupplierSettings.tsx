@@ -443,18 +443,50 @@ const SupplierSettings: React.FC<SupplierSettingsProps> = ({ profile }) => {
             <span className={`ml-auto text-xs font-bold px-2.5 py-1 rounded-full ${profile?.kycStatus === 'VERIFIED' ? 'bg-[#ecfdf5] text-[#059669]' : 'bg-[#fff7ed] text-[#c2410c]'}`}>{profile?.kycStatus || 'PENDING'}</span>
           </div>
           <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-2 mb-5">
-            {[
-              { label: 'GSTIN Number', val: profile?.businessDetails?.gstin },
-              { label: 'Tier', val: profile?.tier || 'FREE' },
-              { label: 'PAN Number', val: profile?.businessDetails?.pan },
-              { label: 'Verification Status', val: profile?.kycStatus === 'VERIFIED' ? 'Approved' : `⚠️ ${profile?.kycStatus || 'In Review'}` },
-              { label: 'Plan Limit', val: profile?.maxProducts == null ? 'N/A' : (profile.maxProducts < 0 ? 'Unlimited' : `${profile.maxProducts.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Products`) },
-            ].map(({ label, val }) => (
-              <div key={label}>
-                <label className={labelCls}>{label}</label>
-                <p className="text-sm font-semibold text-[#1e293b] m-0">{val || 'N/A'}</p>
-              </div>
-            ))}
+            <div>
+              <label className={labelCls}>GSTIN Number</label>
+              <p className="text-sm font-semibold text-[#1e293b] m-0">{profile?.kyc?.gst?.number || profile?.businessDetails?.gstin || 'N/A'}</p>
+              {(profile?.kyc?.gst?.documentUrl || profile?.businessDetails?.gstinDocument) ? (
+                <a
+                  href={profile?.kyc?.gst?.documentUrl || profile?.businessDetails?.gstinDocument}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-emerald-700 hover:underline inline-block mt-0.5"
+                >
+                  View GST Doc ({profile?.kyc?.gst?.status || 'PENDING'})
+                </a>
+              ) : (profile?.kyc?.gst?.number || profile?.businessDetails?.gstin) ? (
+                <span className="text-xs font-semibold text-amber-700 block mt-0.5">Document missing</span>
+              ) : null}
+            </div>
+            <div>
+              <label className={labelCls}>Tier</label>
+              <p className="text-sm font-semibold text-[#1e293b] m-0">{profile?.tier || 'FREE'}</p>
+            </div>
+            <div>
+              <label className={labelCls}>PAN Number</label>
+              <p className="text-sm font-semibold text-[#1e293b] m-0">{profile?.kyc?.pan?.number || profile?.businessDetails?.pan || 'N/A'}</p>
+              {(profile?.kyc?.pan?.documentUrl || profile?.businessDetails?.panDocument) ? (
+                <a
+                  href={profile?.kyc?.pan?.documentUrl || profile?.businessDetails?.panDocument}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-emerald-700 hover:underline inline-block mt-0.5"
+                >
+                  View PAN Doc ({profile?.kyc?.pan?.status || 'PENDING'})
+                </a>
+              ) : (profile?.kyc?.pan?.number || profile?.businessDetails?.pan) ? (
+                <span className="text-xs font-semibold text-amber-700 block mt-0.5">Document missing</span>
+              ) : null}
+            </div>
+            <div>
+              <label className={labelCls}>Verification Status</label>
+              <p className="text-sm font-semibold text-[#1e293b] m-0">{profile?.kycStatus === 'VERIFIED' ? 'Approved' : `⚠️ ${profile?.kycStatus || 'In Review'}`}</p>
+            </div>
+            <div>
+              <label className={labelCls}>Plan Limit</label>
+              <p className="text-sm font-semibold text-[#1e293b] m-0">{profile?.maxProducts == null ? 'N/A' : (profile.maxProducts < 0 ? 'Unlimited' : `${profile.maxProducts.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Products`)}</p>
+            </div>
           </div>
 
           {/* Commission Rate highlight */}

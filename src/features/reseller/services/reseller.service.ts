@@ -1,4 +1,5 @@
 import apiClient from '@/api/client';
+import type { KycDocValue } from '@/shared/components/ui/KycField';
 
 export interface ResellerProfile {
   _id?: string;
@@ -27,6 +28,10 @@ export interface ResellerProfile {
   bankName?: string;
   panNumber?: string;
   gstNumber?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   idProofUrl?: string;
   subscriptionPlan?: 'Starter' | 'Basic' | 'Standard' | 'Premium';
   status?: 'PENDING' | 'APPROVED' | 'REJECTED';

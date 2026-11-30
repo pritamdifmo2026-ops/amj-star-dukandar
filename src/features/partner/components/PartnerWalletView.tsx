@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '@/shared/components/ui/Modal';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import {
   Card, SectionHeader, Badge, TableWrap, TH, TD, InlineEmpty, FieldLabel, inputCls, type Tone,
@@ -35,7 +37,6 @@ function maskAccount(value?: string): string {
 }
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const ACC_NUM_RE = /^\d{9,18}$/;
 const NAME_RE = /^[a-zA-Z\s.'-]{3,100}$/;
@@ -64,9 +65,21 @@ const PartnerWalletView: React.FC<{
     ifscCode: partner?.bankDetails?.ifscCode || '',
     bankName: partner?.bankDetails?.bankName || '',
     upiId: partner?.bankDetails?.upiId || '',
-    panNumber: partner?.panNumber || '',
-    gstin: partner?.gstin || '',
     businessName: partner?.businessName || '',
+  });
+  const [panDoc, setPanDoc] = useState<KycDocValue>({
+    number: partner?.kyc?.pan?.number || partner?.panNumber || '',
+    documentUrl: partner?.kyc?.pan?.documentUrl || '',
+    mimeType: partner?.kyc?.pan?.mimeType,
+    status: partner?.kyc?.pan?.status,
+    rejectionReason: partner?.kyc?.pan?.rejectionReason,
+  });
+  const [gstDoc, setGstDoc] = useState<KycDocValue>({
+    number: partner?.kyc?.gst?.number || partner?.gstin || '',
+    documentUrl: partner?.kyc?.gst?.documentUrl || '',
+    mimeType: partner?.kyc?.gst?.mimeType,
+    status: partner?.kyc?.gst?.status,
+    rejectionReason: partner?.kyc?.gst?.rejectionReason,
   });
 
   const { data: payouts = [], isLoading: payoutsLoading } = useQuery({
@@ -99,8 +112,9 @@ const PartnerWalletView: React.FC<{
     mutationFn: () =>
       partnerService.updateProfile({
         businessName: bankForm.businessName,
-        panNumber: bankForm.panNumber,
-        gstin: bankForm.gstin,
+        panNumber: (panDoc.number || '').trim().toUpperCase(),
+        gstin: (gstDoc.number || '').trim().toUpperCase(),
+        kyc: { pan: panDoc, gst: gstDoc },
         bankDetails: {
           accountHolderName: bankForm.accountHolderName,
           accountNumber: bankForm.accountNumber,
@@ -184,17 +198,11 @@ const PartnerWalletView: React.FC<{
   const validateBankForm = (): { isValid: boolean; firstError?: string } => {
     const errs: Record<string, string> = {};
 
-    // 1. PAN validation (if entered)
-    const cleanPan = bankForm.panNumber.trim().toUpperCase();
-    if (cleanPan && !PAN_RE.test(cleanPan)) {
-      errs.panNumber = 'Valid 10-character PAN is required (e.g. ABCDE1234F)';
-    }
+    const panErr = validateKycFieldValue('pan', panDoc, true);
+    if (panErr) errs.panNumber = panErr;
 
-    // 2. GSTIN validation (if entered)
-    const cleanGst = bankForm.gstin.trim().toUpperCase();
-    if (cleanGst && !GSTIN_RE.test(cleanGst)) {
-      errs.gstin = 'Invalid GSTIN format (15 characters, e.g. 22AAAAA0000A1Z5)';
-    }
+    const gstErr = validateKycFieldValue('gst', gstDoc, false);
+    if (gstErr) errs.gstin = gstErr;
 
     // 3. Bank Account vs UPI check
     const wantsBank = !!(
@@ -572,44 +580,32 @@ const PartnerWalletView: React.FC<{
           </div>
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
-            <div>
-              <FieldLabel>PAN number</FieldLabel>
-              <input
-                value={bankForm.panNumber}
-                onChange={(e) => {
-                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-                  setBankForm({ ...bankForm, panNumber: val });
-                  if (bankErrors.panNumber) setBankErrors((prev) => ({ ...prev, panNumber: '' }));
-                }}
-                className={`${inputCls} font-mono uppercase ${bankErrors.panNumber ? '!border-rose-500 !bg-rose-50/20' : ''}`}
-                placeholder="ABCDE1234F"
-                maxLength={10}
-              />
-              {bankErrors.panNumber ? (
-                <p className="text-[11px] text-rose-500 font-semibold mt-1 m-0">{bankErrors.panNumber}</p>
-              ) : (
-                <p className="text-[10px] text-[#64748b] mt-1 m-0">10 characters (e.g. ABCDE1234F)</p>
-              )}
-            </div>
-            <div>
-              <FieldLabel>GSTIN (optional)</FieldLabel>
-              <input
-                value={bankForm.gstin}
-                onChange={(e) => {
-                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
-                  setBankForm({ ...bankForm, gstin: val });
-                  if (bankErrors.gstin) setBankErrors((prev) => ({ ...prev, gstin: '' }));
-                }}
-                className={`${inputCls} font-mono uppercase ${bankErrors.gstin ? '!border-rose-500 !bg-rose-50/20' : ''}`}
-                placeholder="22AAAAA0000A1Z5"
-                maxLength={15}
-              />
-              {bankErrors.gstin ? (
-                <p className="text-[11px] text-rose-500 font-semibold mt-1 m-0">{bankErrors.gstin}</p>
-              ) : (
-                <p className="text-[10px] text-[#64748b] mt-1 m-0">15 characters (e.g. 22AAAAA0000A1Z5)</p>
-              )}
-            </div>
+            <KycField
+              type="pan"
+              required
+              label="PAN number"
+              value={panDoc}
+              onChange={(next) => {
+                setPanDoc(next);
+                if (bankErrors.panNumber) setBankErrors((prev) => ({ ...prev, panNumber: '' }));
+              }}
+              error={bankErrors.panNumber}
+              inputClassName={inputCls}
+              helperText="10 characters (e.g. ABCDE1234F)"
+            />
+            <KycField
+              type="gst"
+              required={false}
+              label="GSTIN"
+              value={gstDoc}
+              onChange={(next) => {
+                setGstDoc(next);
+                if (bankErrors.gstin) setBankErrors((prev) => ({ ...prev, gstin: '' }));
+              }}
+              error={bankErrors.gstin}
+              inputClassName={inputCls}
+              helperText="15 characters (e.g. 22AAAAA0000A1Z5)"
+            />
           </div>
 
           <div className="pt-1 border-t border-[#f1f5f9]">

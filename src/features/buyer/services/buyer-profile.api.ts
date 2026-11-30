@@ -1,7 +1,14 @@
 import apiClient from '@/api/client';
+import type { KycDocValue } from '@/shared/components/ui/KycField';
 
 export interface BusinessProfileData {
   gstNumber?: string;
+  gstDocumentUrl?: string;
+  gstMimeType?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   companyName?: string;
   companyAddress?: string;
   businessDetails?: string;

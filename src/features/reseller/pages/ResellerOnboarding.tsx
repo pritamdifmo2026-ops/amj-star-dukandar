@@ -7,6 +7,8 @@ import { ROUTES } from '@/shared/constants/routes';
 import resellerService from '../services/reseller.service';
 import ResellerOnboardingLayout from '../layout/ResellerOnboardingLayout';
 import Button from '@/shared/components/ui/Button';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
 import {
   User,
   Store,
@@ -94,8 +96,7 @@ const ResellerOnboarding: React.FC = () => {
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
   const [bankName, setBankName] = useState('');
-  const [panNumber, setPanNumber] = useState('');
-  const [gstNumber, setGstNumber] = useState('');
+  const [panDoc, setPanDoc] = useState<KycDocValue>({});
 
   const { verifying: ifscVerifying, bankInfo: ifscBankInfo, ifscError: ifscApiError } = useIfscVerification(ifscCode);
 
@@ -140,8 +141,15 @@ const ResellerOnboarding: React.FC = () => {
           if (data.accountNumber) setAccountNumber(data.accountNumber);
           if (data.ifscCode) setIfscCode(data.ifscCode);
           if (data.bankName) setBankName(data.bankName);
-          if (data.panNumber) setPanNumber(data.panNumber);
-          if (data.gstNumber) setGstNumber(data.gstNumber);
+          if (data.panNumber || data.kyc?.pan) {
+            setPanDoc({
+              number: data.kyc?.pan?.number || data.panNumber || '',
+              documentUrl: data.kyc?.pan?.documentUrl || '',
+              mimeType: data.kyc?.pan?.mimeType,
+              status: data.kyc?.pan?.status,
+              rejectionReason: data.kyc?.pan?.rejectionReason,
+            });
+          }
           if (data.idProofUrl) setIdProofUrl(data.idProofUrl);
           if (data.subscriptionPlan) setSubscriptionPlan(data.subscriptionPlan);
         }
@@ -185,8 +193,8 @@ const ResellerOnboarding: React.FC = () => {
       if (!ifscCode.trim()) errors.ifscCode = 'IFSC code is required';
       else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) errors.ifscCode = 'Invalid IFSC format (e.g. ABCD0123456)';
       if (!bankName.trim()) errors.bankName = 'Bank name is required';
-      if (panNumber && !/^[A-Z]{5}\d{4}[A-Z]{1}$/.test(panNumber)) errors.panNumber = 'Invalid PAN format (e.g. ABCDE1234F)';
-      if (gstNumber && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstNumber)) errors.gstNumber = 'Invalid GST format (e.g. 22AAAAA0000A1Z5)';
+      const panErr = validateKycFieldValue('pan', panDoc, true);
+      if (panErr) errors.panNumber = panErr;
     }
     if (step === 6) {
       if (!idProofUrl && !idProofFile) errors.idProof = 'ID proof is mandatory';
@@ -217,7 +225,11 @@ const ResellerOnboarding: React.FC = () => {
         fullName, email, storeName, address, pinCode, city, state, country, profileType,
         profileDescription, profileImage: profileImageUrl, platforms, socialLinks,
         primarySellingMethod, monthlyVolume, reach, experience, soldBefore,
-        accountName, accountNumber, ifscCode, bankName, panNumber, gstNumber,
+        accountName, accountNumber, ifscCode, bankName,
+        panNumber: (panDoc.number || '').trim().toUpperCase(),
+        panDocumentUrl: panDoc.documentUrl || '',
+        panMimeType: panDoc.mimeType,
+        kyc: { pan: panDoc },
         idProofUrl: finalIdProofUrl, subscriptionPlan,
         step: nextStep || currentStep,
         termsAccepted: agreements.terms,
@@ -625,30 +637,21 @@ const ResellerOnboarding: React.FC = () => {
                 {formErrors.bankName && <span className={errorCls}>{formErrors.bankName}</span>}
               </div>
 
-              <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>PAN Number (Optional)</label>
-                  <input
-                    className={inputCls(!!formErrors.panNumber)}
-                    value={panNumber}
-                    onChange={e => { setPanNumber(e.target.value.toUpperCase()); clearError('panNumber'); }}
-                    placeholder="ABCDE1234F"
-                    maxLength={10}
-                  />
-                  {formErrors.panNumber && <span className={errorCls}>{formErrors.panNumber}</span>}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className={labelCls}>GST Number (Optional)</label>
-                  <input
-                    className={inputCls(!!formErrors.gstNumber)}
-                    value={gstNumber}
-                    onChange={e => { setGstNumber(e.target.value.toUpperCase()); clearError('gstNumber'); }}
-                    placeholder="22AAAAA0000A1Z5"
-                    maxLength={15}
-                  />
-                  {formErrors.gstNumber && <span className={errorCls}>{formErrors.gstNumber}</span>}
-                </div>
-              </div>
+              <KycField
+                type="pan"
+                required
+                label="PAN Number"
+                value={panDoc}
+                onChange={(next) => {
+                  setPanDoc(next);
+                  clearError('panNumber');
+                }}
+                error={formErrors.panNumber}
+                inputClassName={inputCls(!!formErrors.panNumber)}
+                labelClassName={labelCls}
+                uploadFn={resellerService.uploadDoc}
+                helperText="PAN card number and document upload (JPG, PNG, or PDF) are compulsory."
+              />
             </div>
             <div className="flex gap-3 mt-2">
               <button className={backBtnCls} onClick={() => setCurrentStep(4)}><ArrowLeft size={18} /> Back</button>

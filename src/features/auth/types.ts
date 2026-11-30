@@ -1,3 +1,5 @@
+import type { KycDocValue } from '@/shared/components/ui/KycField';
+
 export type UserRole = 'buyer' | 'supplier' | 'reseller' | 'admin' | 'partner' | 'superadmin';
 
 export interface SendOtpPayload {
@@ -67,6 +69,10 @@ export interface AuthUser {
   isPhoneVerified?: boolean;
   avatar?: string;
   gstin?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   buyerRating?: number;
   buyerRatingsCount?: number;
   referredBySupplier?: string;
