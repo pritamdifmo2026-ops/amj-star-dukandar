@@ -78,6 +78,8 @@ export interface PartnerProfile {
   metrics: PartnerMetrics;
   wallet: PartnerWallet;
   subscription?: PartnerSubscriptionInfo;
+  /** Whole days remaining on the active subscription (0 = expiring today, null/undefined = not active). */
+  daysRemaining?: number | null;
   createdAt: string;
   updatedAt: string;
 }

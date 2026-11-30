@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, CheckCircle2, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { CreditCard, CheckCircle2, Clock, ShieldCheck, Sparkles, AlertTriangle, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Card, SectionHeader, Badge } from './partner.ui';
 import partnerService, { hasActivePartnerSubscription, type PartnerProfile } from '../services/partner.service';
@@ -50,6 +50,18 @@ const PartnerSubscription: React.FC<{
     partner?.status === 'pending_subscription' || (partner?.status === 'active' && !isActive);
   const isAwaitingApproval =
     partner?.status === 'pending_approval' || partner?.status === 'pending';
+
+  /** Days remaining from API (backend computed), or computed client-side as fallback */
+  const daysRemaining: number | null = (() => {
+    if (!isActive) return null;
+    if (typeof partner?.daysRemaining === 'number') return partner.daysRemaining;
+    if (!sub?.expiryDate) return null;
+    const ms = new Date(sub.expiryDate).getTime() - Date.now();
+    return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));
+  })();
+
+  /** True if the renewal window is open (within 5 days of expiry, or already expired) */
+  const inRenewalWindow = isActive && daysRemaining !== null && daysRemaining <= 5;
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -143,12 +155,52 @@ const PartnerSubscription: React.FC<{
               <CheckCircle2 size={20} />
             </span>
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-extrabold text-[#0f172a] m-0">
-                Your Wholesale Partner subscription is active
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-extrabold text-[#0f172a] m-0">
+                  Your Wholesale Partner subscription is active
+                </h3>
+                {/* Remaining days badge */}
+                {daysRemaining !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                      inRenewalWindow
+                        ? 'bg-amber-50 border-amber-300 text-amber-800'
+                        : 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                    }`}
+                  >
+                    <Clock size={11} />
+                    {daysRemaining === 0
+                      ? 'Expires today'
+                      : `${daysRemaining} day${daysRemaining > 1 ? 's' : ''} remaining`}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#475569] m-0 mt-1">
                 All referral links, commission tracking, and wallet payouts are enabled for your account.
               </p>
+
+              {/* Renewal warning banner inside active card */}
+              {inRenewalWindow && (
+                <div className="mt-3 p-3 rounded-[8px] bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2 text-amber-800">
+                    <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                    <p className="text-xs font-semibold m-0">
+                      {daysRemaining === 0
+                        ? 'Your subscription expires today! Renew now to keep access.'
+                        : `Subscription expires in ${daysRemaining} day${daysRemaining > 1 ? 's' : ''}. Renew now — your expiry will be extended by 1 year from the current date.`}
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleActivateOrPay}
+                    disabled={paying}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold uppercase tracking-wide border-none cursor-pointer disabled:opacity-60 transition-colors shrink-0"
+                  >
+                    <RefreshCw size={13} />
+                    {paying ? 'Processing…' : 'Renew Now'}
+                  </button>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 pt-4 border-t border-emerald-200/70">
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
