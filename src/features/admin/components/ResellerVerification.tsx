@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle, XCircle, ShieldCheck, ChevronLeft, Search, ExternalLink } from 'lucide-react';
 import Pagination from '@/shared/components/ui/Pagination';
+import KycDocReview from './KycDocReview';
 
 import type { AdminReseller } from '../types/admin.types';
 
@@ -186,8 +187,26 @@ const ResellerVerification: React.FC<ResellerVerificationProps> = ({ resellers, 
               <DetailItem label="Bank Name">{selectedReseller.bankName || 'N/A'}</DetailItem>
               <DetailItem label="Account Number">{selectedReseller.accountNumber || 'N/A'}</DetailItem>
               <DetailItem label="IFSC Code">{selectedReseller.ifscCode || 'N/A'}</DetailItem>
-              <DetailItem label="GST Number"><strong>{selectedReseller.gstNumber || 'N/A'}</strong></DetailItem>
-              <DetailItem label="PAN Number">{selectedReseller.panNumber || 'N/A'}</DetailItem>
+              <DetailItem label="PAN Verification" span2>
+                <KycDocReview
+                  entityType="reseller"
+                  entityId={selectedReseller._id}
+                  docType="pan"
+                  number={selectedReseller.panNumber}
+                  kycDoc={selectedReseller.kyc?.pan}
+                />
+              </DetailItem>
+              {selectedReseller.gstNumber && (
+                <DetailItem label="Legacy GST Number" span2>
+                  <KycDocReview
+                    entityType="reseller"
+                    entityId={selectedReseller._id}
+                    docType="gst"
+                    number={selectedReseller.gstNumber}
+                    kycDoc={selectedReseller.kyc?.gst}
+                  />
+                </DetailItem>
+              )}
               <DetailItem label="Verification Document" span2>
                 {selectedReseller.idProofUrl ? (
                   <a href={selectedReseller.idProofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-primary font-bold no-underline hover:underline text-sm">

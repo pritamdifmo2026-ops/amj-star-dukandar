@@ -9,6 +9,7 @@ import {
 import Loader from '@/shared/components/feedback/Loader';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import partnerService, { type AdminPartnerDetail, type AdminPartnerDeal } from '@/features/partner/services/partner.service';
+import KycDocReview from './KycDocReview';
 
 const thCls =
   'text-left px-3 py-2.5 text-slate-500 text-[0.65rem] font-extrabold uppercase tracking-[0.1em] border-b border-slate-200 bg-slate-50 whitespace-nowrap';
@@ -340,13 +341,31 @@ const AdminPartnerDossier: React.FC<{
                       {[partner?.city, partner?.state].filter(Boolean).join(', ') || '—'}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-3">
+                  <div className="flex flex-col gap-1">
                     <dt className="text-slate-500">PAN</dt>
-                    <dd className="font-mono text-slate-800 m-0">{partner?.panNumber || '— (20% TDS)'}</dd>
+                    <dd className="m-0">
+                      <KycDocReview
+                        compact
+                        entityType="partner"
+                        entityId={partner?._id || ''}
+                        docType="pan"
+                        number={partner?.panNumber}
+                        kycDoc={partner?.kyc?.pan}
+                      />
+                    </dd>
                   </div>
-                  <div className="flex justify-between gap-3">
+                  <div className="flex flex-col gap-1">
                     <dt className="text-slate-500">GSTIN</dt>
-                    <dd className="font-mono text-slate-800 m-0">{partner?.gstin || '—'}</dd>
+                    <dd className="m-0">
+                      <KycDocReview
+                        compact
+                        entityType="partner"
+                        entityId={partner?._id || ''}
+                        docType="gst"
+                        number={partner?.gstin}
+                        kycDoc={partner?.kyc?.gst}
+                      />
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-slate-500">Registered</dt>

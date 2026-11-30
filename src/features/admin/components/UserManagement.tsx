@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Pagination from '@/shared/components/ui/Pagination';
+import KycDocReview from './KycDocReview';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { AdminUser } from '../types/admin.types';
 
@@ -766,6 +767,18 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onToggleStatus }
                           {isPartner && u.partnerDetails?.partnerCode && (
                             <div className="font-mono text-[10px] font-bold text-indigo-700">
                               Code: {u.partnerDetails.partnerCode}
+                            </div>
+                          )}
+                          {(u.gstin || u.kyc?.gst?.number) && (
+                            <div className="pt-1">
+                              <KycDocReview
+                                compact
+                                entityType="user"
+                                entityId={u._id}
+                                docType="gst"
+                                number={u.gstin}
+                                kycDoc={u.kyc?.gst}
+                              />
                             </div>
                           )}
                         </div>

@@ -1,3 +1,5 @@
+import type { KycDocValue } from '@/shared/components/ui/KycField';
+
 export interface AdminStats {
   totalUsers: number;
   totalSuppliers: number;
@@ -83,6 +85,10 @@ export interface AdminSupplier {
     bankName: string;
     isPrimary: boolean;
   }[];
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   createdAt?: string;
   updatedAt?: string;
 }
@@ -115,6 +121,10 @@ export interface AdminReseller {
   panNumber?: string;
   idProofUrl?: string;
   platforms?: string[];
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   user?: { name: string; email: string; phone: string };
 }
 
@@ -162,6 +172,11 @@ export interface AdminUser {
   companyName?: string;
   role: string;
   isActive: boolean;
+  gstin?: string;
+  kyc?: {
+    pan?: KycDocValue;
+    gst?: KycDocValue;
+  };
   createdAt?: string;
   ordersCount?: number;
   totalVolume?: number;

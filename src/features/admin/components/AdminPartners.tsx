@@ -35,6 +35,9 @@ import partnerService, {
   type PartnerPayoutItem
 } from '@/features/partner/services/partner.service';
 import AdminPartnerDossier, { type DossierTab } from './AdminPartnerDossier';
+import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
+import { validateKycFieldValue } from '@/shared/utils/validators';
+import KycDocReview from './KycDocReview';
 
 const thCls = "text-left px-4 py-3.5 text-slate-500 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] border-b border-slate-200 bg-slate-50";
 const tdCls = "px-4 py-3.5 border-b border-slate-100 text-xs text-slate-700";
@@ -118,6 +121,8 @@ export const AdminPartners: React.FC = () => {
     panNumber: '',
     gstin: '',
   });
+  const [createPanDoc, setCreatePanDoc] = useState<KycDocValue>({});
+  const [createGstDoc, setCreateGstDoc] = useState<KycDocValue>({});
 
   // Process Payout Modal
   const [processingPayout, setProcessingPayout] = useState<PartnerPayoutItem | null>(null);
@@ -145,7 +150,8 @@ export const AdminPartners: React.FC = () => {
 
   // Mutations
   const createPartnerMutation = useMutation({
-    mutationFn: (data: typeof createForm) => partnerService.adminCreatePartner(data),
+    mutationFn: (data: typeof createForm & { kyc?: { pan?: KycDocValue; gst?: KycDocValue } }) =>
+      partnerService.adminCreatePartner(data),
     onSuccess: (data) => {
       toast.success(data?.message || 'Partner onboarded successfully!');
       qc.invalidateQueries({ queryKey: ['adminPartners'] });
@@ -162,6 +168,8 @@ export const AdminPartners: React.FC = () => {
         panNumber: '',
         gstin: '',
       });
+      setCreatePanDoc({});
+      setCreateGstDoc({});
     },
     onError: (err: unknown) => toast.error(getErrorMessage(err, 'Failed to create partner')),
   });
@@ -1840,20 +1848,26 @@ export const AdminPartners: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const cleanPan = (createForm.panNumber || '').trim().toUpperCase();
-              if (cleanPan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
-                toast.error('Invalid PAN format (e.g. ABCDE1234F)');
+              const panErr = validateKycFieldValue('pan', createPanDoc, false);
+              if (panErr) {
+                toast.error(panErr);
                 return;
               }
-              const cleanGst = (createForm.gstin || '').trim().toUpperCase();
-              if (cleanGst && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleanGst)) {
-                toast.error('Invalid GSTIN format (15 characters, e.g. 22AAAAA0000A1Z5)');
+              const gstErr = validateKycFieldValue('gst', createGstDoc, false);
+              if (gstErr) {
+                toast.error(gstErr);
                 return;
               }
+              const cleanPan = (createPanDoc.number || '').trim().toUpperCase();
+              const cleanGst = (createGstDoc.number || '').trim().toUpperCase();
               createPartnerMutation.mutate({
                 ...createForm,
                 panNumber: cleanPan,
                 gstin: cleanGst,
+                kyc: {
+                  ...(cleanPan ? { pan: { ...createPanDoc, number: cleanPan } } : {}),
+                  ...(cleanGst ? { gst: { ...createGstDoc, number: cleanGst } } : {}),
+                },
               });
             }}
             className="space-y-4 pt-1"
@@ -2010,41 +2024,31 @@ export const AdminPartners: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">PAN Card Number</label>
-                  <input
-                    type="text"
-                    maxLength={10}
-                    placeholder="e.g. ABCDE1234F"
-                    value={createForm.panNumber}
-                    onChange={(e) => {
-                      const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-                      setCreateForm({ ...createForm, panNumber: val });
-                    }}
-                    className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none font-mono uppercase focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
-                  />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
-                    {createForm.panNumber && createForm.panNumber.length === 10
+                <KycField
+                  type="pan"
+                  required={false}
+                  label="PAN Card Number"
+                  value={createPanDoc}
+                  onChange={setCreatePanDoc}
+                  inputClassName="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none font-mono uppercase focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
+                  labelClassName="block text-xs font-bold text-slate-700 mb-1"
+                  helperText={
+                    createPanDoc.number && createPanDoc.number.length === 10
                       ? '✓ Qualifies for 5% TDS (Section 194H)'
-                      : 'Without PAN, 20% penal TDS applies (Section 206AA)'}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">GSTIN (Optional)</label>
-                <input
-                  type="text"
-                  maxLength={15}
-                  placeholder="e.g. 07AAAAA0000A1Z5"
-                  value={createForm.gstin}
-                  onChange={(e) => {
-                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
-                    setCreateForm({ ...createForm, gstin: val });
-                  }}
-                  className="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none font-mono uppercase focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
+                      : 'Without PAN, 20% penal TDS applies (Section 206AA)'
+                  }
                 />
               </div>
+
+              <KycField
+                type="gst"
+                required={false}
+                label="GSTIN"
+                value={createGstDoc}
+                onChange={setCreateGstDoc}
+                inputClassName="w-full text-xs px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none font-mono uppercase focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
+                labelClassName="block text-xs font-bold text-slate-700 mb-1"
+              />
             </div>
 
             {/* MODAL ACTIONS */}
@@ -2432,34 +2436,26 @@ export const AdminPartners: React.FC = () => {
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">PAN Number</span>
-                  {viewingPartnerBank.panNumber ? (
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                        {viewingPartnerBank.panNumber}
-                      </span>
-                      <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">
-                        5% TDS (Sec 194H)
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-slate-400 italic">Not Provided</span>
-                      <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                        20% TDS (Sec 206AA)
-                      </span>
-                    </div>
-                  )}
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">PAN Verification</span>
+                  <KycDocReview
+                    compact
+                    entityType="partner"
+                    entityId={viewingPartnerBank._id}
+                    docType="pan"
+                    number={viewingPartnerBank.panNumber}
+                    kycDoc={viewingPartnerBank.kyc?.pan}
+                  />
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">GSTIN</span>
-                  {viewingPartnerBank.gstin ? (
-                    <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block mt-0.5">
-                      {viewingPartnerBank.gstin}
-                    </span>
-                  ) : (
-                    <span className="text-slate-400 italic mt-0.5 block">Unregistered</span>
-                  )}
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block mb-1">GSTIN Verification</span>
+                  <KycDocReview
+                    compact
+                    entityType="partner"
+                    entityId={viewingPartnerBank._id}
+                    docType="gst"
+                    number={viewingPartnerBank.gstin}
+                    kycDoc={viewingPartnerBank.kyc?.gst}
+                  />
                 </div>
                 {viewingPartnerBank.businessName && (
                   <div className="sm:col-span-2">

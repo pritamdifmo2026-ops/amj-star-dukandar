@@ -9,6 +9,7 @@ import {
 import Button from '@/shared/components/ui/Button';
 import Modal from '@/shared/components/ui/Modal';
 import adminService from '../services/admin.service';
+import KycDocReview from './KycDocReview';
 import type { AssignedSellerDetail, AdminProduct, AdminDispute } from '../types/admin.types';
 import { useAppSelector } from '@/store/hooks';
 import toast from 'react-hot-toast';
@@ -492,13 +493,29 @@ export const AssignedSellersHub: React.FC = () => {
                     <span className="text-[#64748b]">Email Address</span>
                     <span className="font-semibold text-[#0f172a]">{currentSeller.businessDetails?.email || currentSeller.userId?.email || 'N/A'}</span>
                   </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-50">
-                    <span className="text-[#64748b]">GST Number</span>
-                    <span className="font-mono font-semibold text-[#0f172a]">{currentSeller.businessDetails?.gstin || 'N/A'}</span>
+                  <div className="flex flex-col gap-1 py-1.5 border-b border-slate-50">
+                    <span className="text-[#64748b]">GSTIN Verification</span>
+                    <KycDocReview
+                      compact
+                      entityType="supplier"
+                      entityId={currentSeller._id}
+                      docType="gst"
+                      number={currentSeller.businessDetails?.gstin}
+                      documentUrl={currentSeller.businessDetails?.gstinDocument}
+                      kycDoc={currentSeller.kyc?.gst}
+                    />
                   </div>
-                  <div className="flex justify-between py-1.5 border-b border-slate-50">
-                    <span className="text-[#64748b]">PAN Number</span>
-                    <span className="font-mono font-semibold text-[#0f172a]">{currentSeller.businessDetails?.pan || 'N/A'}</span>
+                  <div className="flex flex-col gap-1 py-1.5 border-b border-slate-50">
+                    <span className="text-[#64748b]">PAN Verification</span>
+                    <KycDocReview
+                      compact
+                      entityType="supplier"
+                      entityId={currentSeller._id}
+                      docType="pan"
+                      number={currentSeller.businessDetails?.pan}
+                      documentUrl={currentSeller.businessDetails?.panDocument}
+                      kycDoc={currentSeller.kyc?.pan}
+                    />
                   </div>
                   <div className="flex justify-between py-1.5">
                     <span className="text-[#64748b]">Complete Address</span>

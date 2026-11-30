@@ -109,6 +109,23 @@ const adminService = {
     const response = await api.patch(`/admin/resellers/${id}/verify`, { status, reason });
     return response.data.reseller;
   },
+
+  verifyKycDoc: async (params: {
+    entityType: 'supplier' | 'partner' | 'reseller' | 'buyer' | 'user';
+    id: string;
+    docType: 'pan' | 'gst';
+    status: 'VERIFIED' | 'REJECTED';
+    rejectionReason?: string;
+  }) => {
+    const response = await api.patch(
+      `/admin/kyc/${params.entityType}/${params.id}/${params.docType}`,
+      {
+        status: params.status,
+        ...(params.rejectionReason ? { rejectionReason: params.rejectionReason } : {}),
+      }
+    );
+    return response.data;
+  },
   
   getSupplierProducts: async (id: string): Promise<AdminProduct[]> => {
     const response = await api.get(`/admin/suppliers/${id}/products`);

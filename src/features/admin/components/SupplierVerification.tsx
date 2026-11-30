@@ -10,6 +10,7 @@ import adminService from '../services/admin.service';
 import { toast } from 'react-hot-toast';
 import { formatIndianNumber } from '@/shared/utils/formatNumber';
 import AdminSupplierBillingOverrides from './AdminSupplierBillingOverrides';
+import KycDocReview from './KycDocReview';
 
 import type { AdminSupplier } from '../types/admin.types';
 
@@ -525,31 +526,25 @@ const SupplierVerification: React.FC<SupplierVerificationProps> = ({ suppliers, 
                   {selectedSupplier.tier}
                 </span>
               </DetailItem>
-              <DetailItem label="PAN Number">
-                <span className="font-mono">{selectedSupplier.businessDetails?.pan || 'N/A'}</span>
+              <DetailItem label="PAN Verification" span2>
+                <KycDocReview
+                  entityType="supplier"
+                  entityId={selectedSupplier._id}
+                  docType="pan"
+                  number={selectedSupplier.businessDetails?.pan}
+                  documentUrl={selectedSupplier.businessDetails?.panDocument}
+                  kycDoc={selectedSupplier.kyc?.pan}
+                />
               </DetailItem>
-              <DetailItem label="PAN Document">
-                {selectedSupplier.businessDetails?.panDocument ? (
-                  <a href={selectedSupplier.businessDetails.panDocument} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-primary font-bold no-underline hover:underline text-sm">
-                    <ExternalLink size={14} /> View PAN Doc
-                  </a>
-                ) : (
-                  <span className="text-[#ef4444] text-sm font-semibold">Not uploaded</span>
-                )}
-              </DetailItem>
-              <DetailItem label="GSTIN">
-                <span className="font-mono">{selectedSupplier.businessDetails?.gstin || 'Not provided'}</span>
-              </DetailItem>
-              <DetailItem label="GSTIN Certificate">
-                {selectedSupplier.businessDetails?.gstinDocument ? (
-                  <a href={selectedSupplier.businessDetails.gstinDocument} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-primary font-bold no-underline hover:underline text-sm">
-                    <ExternalLink size={14} /> View GSTIN Doc
-                  </a>
-                ) : selectedSupplier.businessDetails?.gstin ? (
-                  <span className="text-[#ef4444] text-sm font-semibold">Not uploaded</span>
-                ) : (
-                  <span className="text-[#94a3b8] text-sm">N/A</span>
-                )}
+              <DetailItem label="GSTIN Verification" span2>
+                <KycDocReview
+                  entityType="supplier"
+                  entityId={selectedSupplier._id}
+                  docType="gst"
+                  number={selectedSupplier.businessDetails?.gstin}
+                  documentUrl={selectedSupplier.businessDetails?.gstinDocument}
+                  kycDoc={selectedSupplier.kyc?.gst}
+                />
               </DetailItem>
             </div>
           </div>
