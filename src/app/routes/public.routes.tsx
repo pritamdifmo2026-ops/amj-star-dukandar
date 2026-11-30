@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 import { ROUTES } from '@/shared/constants/routes';
+import env from '@/config/env';
 import AuthLayout from '@/shared/layout/AuthLayout';
 import Login from '@/features/auth/pages/Login';
 
@@ -45,10 +46,11 @@ export const publicRoutes: RouteObject[] = [
     path: ROUTES.BUYERS,
     element: <Buyers />,
   },
-  {
+  // Reseller moved to the Dukaandar site — see M7-01.
+  ...(env.ENABLE_RESELLER ? [{
     path: ROUTES.RESELLERS,
     element: <Resellers />,
-  },
+  }] : []),
   {
     path: ROUTES.SUPPLIERS,
     element: <Suppliers />,
@@ -93,10 +95,10 @@ export const publicRoutes: RouteObject[] = [
     path: '/help/suppliers',
     element: <HelpSuppliers />,
   },
-  {
+  ...(env.ENABLE_RESELLER ? [{
     path: '/help/resellers',
     element: <HelpResellers />,
-  },
+  }] : []),
   {
     element: <AuthLayout />,
     children: [

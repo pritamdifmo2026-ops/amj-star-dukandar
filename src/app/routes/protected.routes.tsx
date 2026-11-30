@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { ROUTES } from '@/shared/constants/routes';
+import env from '@/config/env';
 import ProtectedRoute from '@/shared/components/ProtectedRoute';
 import Profile from '@/features/buyer/pages/Profile';
 import Onboarding from '@/features/supplier/pages/Onboarding';
@@ -43,7 +44,8 @@ export const protectedRoutes: RouteObject[] = [
       </ProtectedRoute>
     ),
   },
-  {
+  // Reseller moved to the Dukaandar site — see M7-01.
+  ...(env.ENABLE_RESELLER ? [{
     path: ROUTES.RESELLER_DASHBOARD,
     element: (
       <ProtectedRoute allowedRoles={['reseller']}>
@@ -52,7 +54,7 @@ export const protectedRoutes: RouteObject[] = [
         </ResellerGuard>
       </ProtectedRoute>
     ),
-  },
+  }] : []),
   {
     path: '/supplier/onboarding',
     element: (
@@ -61,14 +63,14 @@ export const protectedRoutes: RouteObject[] = [
       </ProtectedRoute>
     ),
   },
-  {
+  ...(env.ENABLE_RESELLER ? [{
     path: ROUTES.RESELLER_ONBOARDING,
     element: (
       <ProtectedRoute allowedRoles={['reseller']}>
         <ResellerOnboarding />
       </ProtectedRoute>
     ),
-  },
+  }] : []),
   {
     path: ROUTES.SUPPLIER_DASHBOARD,
     element: (
