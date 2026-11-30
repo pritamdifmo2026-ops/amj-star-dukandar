@@ -67,3 +67,20 @@ export function validateKycFieldValue(
   }
   return undefined;
 }
+
+/**
+ * Routes Cloudinary PDF URLs through our backend `/upload/view` proxy so PDFs
+ * always open inline even when Cloudinary blocks direct PDF delivery (401).
+ */
+export function resolveKycDocUrl(url?: string, apiBaseUrl?: string): string {
+  const clean = (url || '').trim();
+  if (!clean) return '';
+  if (
+    clean.includes('res.cloudinary.com') &&
+    clean.split('?')[0].toLowerCase().endsWith('.pdf')
+  ) {
+    const base = (apiBaseUrl || import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+    return `${base}/upload/view?url=${encodeURIComponent(clean)}`;
+  }
+  return clean;
+}

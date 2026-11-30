@@ -10,7 +10,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setCredentials } from '@/features/auth/store/auth.slice';
 import BuyerHelpDeskCard from './BuyerHelpDeskCard';
 import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
-import { validateKycFieldValue } from '@/shared/utils/validators';
+import { validateKycFieldValue, resolveKycDocUrl } from '@/shared/utils/validators';
 
 // Local type definitions matching the API interfaces
 type BusinessProfileData = {
@@ -455,7 +455,7 @@ const AccountOverviewSection: React.FC = () => {
                 <FieldView icon={<Hash size={15} />} label="GST Number" value={bizData.gstNumber} />
                 {bizData.kyc?.gst?.documentUrl ? (
                   <a
-                    href={bizData.kyc.gst.documentUrl}
+                    href={resolveKycDocUrl(bizData.kyc.gst.documentUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block text-[11px] font-semibold text-emerald-700 hover:underline ml-7 mt-1"

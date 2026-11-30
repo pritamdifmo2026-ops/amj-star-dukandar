@@ -5,6 +5,7 @@ import { uploadService } from '@/features/product/services/upload.service';
 import {
   isValidPAN,
   isValidGSTIN,
+  resolveKycDocUrl,
   KYC_ALLOWED_MIME,
   KYC_ALLOWED_EXT_RE,
   type KycDocStatus,
@@ -218,7 +219,7 @@ export const KycField: React.FC<KycFieldProps> = ({
 
         {documentUrl && (
           <a
-            href={documentUrl}
+            href={resolveKycDocUrl(documentUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline no-underline"

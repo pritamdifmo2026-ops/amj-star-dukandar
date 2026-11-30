@@ -4,6 +4,7 @@ import { ExternalLink, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucid
 import toast from 'react-hot-toast';
 import adminService from '../services/admin.service';
 import type { KycDocValue } from '@/shared/components/ui/KycField';
+import { resolveKycDocUrl } from '@/shared/utils/validators';
 
 interface KycDocReviewProps {
   entityType: 'supplier' | 'partner' | 'reseller' | 'buyer' | 'user';
@@ -88,7 +89,7 @@ export const KycDocReview: React.FC<KycDocReviewProps> = ({
 
         {resolvedUrl ? (
           <a
-            href={resolvedUrl}
+            href={resolveKycDocUrl(resolvedUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline no-underline"
