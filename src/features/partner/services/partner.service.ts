@@ -92,6 +92,16 @@ export function isPartnerPendingSubscription(status?: PartnerStatus | string): b
   return status === 'pending_subscription';
 }
 
+/** True only when partner is active AND has an active, unexpired subscription. */
+export function hasActivePartnerSubscription(partner?: PartnerProfile | null): boolean {
+  if (!partner || partner.status !== 'active') return false;
+  if (partner.subscription?.status !== 'active') return false;
+  if (partner.subscription.expiryDate && new Date(partner.subscription.expiryDate) <= new Date()) {
+    return false;
+  }
+  return true;
+}
+
 export interface PartnerCommissionItem {
   _id: string;
   partnerId: string;

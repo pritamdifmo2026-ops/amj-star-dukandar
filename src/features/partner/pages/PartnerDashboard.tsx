@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Users, Receipt, CircleDollarSign, Wallet, Share2,
   ShieldAlert, LifeBuoy, HandCoins, Bell, Settings as SettingsIcon,
-  Menu, LogOut, AlertCircle, CreditCard, Building2,
+  Menu, LogOut, AlertCircle, CreditCard, Building2, Lock,
 } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/auth.slice';
@@ -15,7 +15,7 @@ import Loader from '@/shared/components/feedback/Loader';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
 import NotificationsView from '@/features/notifications/components/NotificationsView';
 
-import partnerService from '../services/partner.service';
+import partnerService, { hasActivePartnerSubscription } from '../services/partner.service';
 import PartnerApprovalNotice from '../components/PartnerApprovalNotice';
 import PartnerOverview from '../components/PartnerOverview';
 import PartnerCustomers from '../components/PartnerCustomers';
@@ -71,6 +71,12 @@ const PartnerDashboard: React.FC = () => {
 
   const partner = dashboard?.partner;
   const counts = dashboard?.counts;
+  const subscriptionLocked = Boolean(
+    partner &&
+      (partner.status === 'pending_subscription' ||
+        (partner.status === 'active' && !hasActivePartnerSubscription(partner)))
+  );
+  const isLockedTab = subscriptionLocked && !['subscription', 'franchise', 'notifications', 'settings'].includes(activeView);
 
   const displayName = partner?.fullName || user?.name || 'Partner';
   const displayEmail = partner?.email || user?.email || 'partner@amjstar.com';
@@ -282,48 +288,74 @@ const PartnerDashboard: React.FC = () => {
           onGoToSubscription={() => setActiveView('subscription')}
         />
 
-        {activeView === 'overview' && <PartnerOverview data={dashboard} onNavigate={setActiveView} />}
+        {isLockedTab ? (
+          <div className="bg-white rounded-[14px] border border-[#fed7aa] p-8 sm:p-10 text-center max-w-xl mx-auto my-6 shadow-xs">
+            <span className="mx-auto w-14 h-14 rounded-full bg-[#fff7ed] border border-[#fed7aa] text-[#e65c00] flex items-center justify-center">
+              <Lock size={26} />
+            </span>
+            <h2 className="text-lg font-extrabold text-[#0f172a] m-0 mt-4">
+              Subscription Required to Unlock Partner Hub
+            </h2>
+            <p className="text-xs sm:text-sm text-[#64748b] m-0 mt-2 leading-relaxed">
+              Your referral links, commission tracking, and wallet withdrawals are locked — and your
+              share links remain invalid — until you complete your annual subscription. Once
+              subscribed, all features and referral links activate immediately.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveView('subscription')}
+              className="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-[10px] bg-[#e65c00] hover:bg-[#cc5200] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer border-none transition-colors"
+            >
+              <CreditCard size={16} />
+              Go to Subscription
+            </button>
+          </div>
+        ) : (
+          <>
+            {activeView === 'overview' && <PartnerOverview data={dashboard} onNavigate={setActiveView} />}
 
-        {activeView === 'customers' && (
-          <PartnerCustomers
-            referrals={referrals}
-            isLoading={referralsLoading}
-            onRaiseIssue={(customer) => setIssueTarget(customer)}
-          />
+            {activeView === 'customers' && (
+              <PartnerCustomers
+                referrals={referrals}
+                isLoading={referralsLoading}
+                onRaiseIssue={(customer) => setIssueTarget(customer)}
+              />
+            )}
+
+            {activeView === 'orders' && <PartnerOrders />}
+
+            {activeView === 'commissions' && (
+              <PartnerCommissions
+                commissionSharePercent={partner?.commissionSharePercent}
+                sellerCommissionPercent={partner?.sellerCommissionPercent}
+                buyerCommissionPercent={partner?.buyerCommissionPercent}
+              />
+            )}
+
+            {activeView === 'wallet' && (
+              <PartnerWalletView
+                key={partner?._id || 'loading'}
+                partner={partner}
+                wallet={dashboard?.wallet}
+              />
+            )}
+
+            {activeView === 'share' && (
+              <PartnerShareLinks partner={partner} referralLinks={dashboard?.referralLinks} />
+            )}
+
+            {activeView === 'disputes' && <PartnerDisputes />}
+
+            {activeView === 'support' && (
+              <PartnerSupport
+                onRaiseIssue={() => setIssueTarget({})}
+                partner={partner}
+              />
+            )}
+
+            {activeView === 'concessions' && <PartnerConcessions partner={partner} />}
+          </>
         )}
-
-        {activeView === 'orders' && <PartnerOrders />}
-
-        {activeView === 'commissions' && (
-          <PartnerCommissions
-            commissionSharePercent={partner?.commissionSharePercent}
-            sellerCommissionPercent={partner?.sellerCommissionPercent}
-            buyerCommissionPercent={partner?.buyerCommissionPercent}
-          />
-        )}
-
-        {activeView === 'wallet' && (
-          <PartnerWalletView
-            key={partner?._id || 'loading'}
-            partner={partner}
-            wallet={dashboard?.wallet}
-          />
-        )}
-
-        {activeView === 'share' && (
-          <PartnerShareLinks partner={partner} referralLinks={dashboard?.referralLinks} />
-        )}
-
-        {activeView === 'disputes' && <PartnerDisputes />}
-
-        {activeView === 'support' && (
-          <PartnerSupport
-            onRaiseIssue={() => setIssueTarget({})}
-            partner={partner}
-          />
-        )}
-
-        {activeView === 'concessions' && <PartnerConcessions partner={partner} />}
 
         {activeView === 'subscription' && (
           <PartnerSubscription partner={partner} onActivated={() => refetch()} />

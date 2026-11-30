@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, ShieldX, PauseCircle, CreditCard } from 'lucide-react';
 import type { PartnerProfile } from '../services/partner.service';
-import { isPartnerPending, isPartnerPendingSubscription } from '../services/partner.service';
+import { isPartnerPending, isPartnerPendingSubscription, hasActivePartnerSubscription } from '../services/partner.service';
 
 /**
  * Explains, at the top of every view, why a hub is read-only.
@@ -16,15 +16,19 @@ const PartnerApprovalNotice: React.FC<{
 }> = ({ partner, onGoToSubscription }) => {
   if (!partner) return null;
 
-  if (isPartnerPendingSubscription(partner.status)) {
+  const needsSubscription =
+    isPartnerPendingSubscription(partner.status) ||
+    (partner.status === 'active' && !hasActivePartnerSubscription(partner));
+
+  if (needsSubscription) {
     return (
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-[12px] bg-[#fff7ed] border border-[#fed7aa] text-[#9a3412]">
         <CreditCard size={20} className="shrink-0 mt-0.5 sm:mt-0" />
         <div className="flex-1 min-w-0">
-          <p className="font-extrabold text-sm m-0">Application approved — complete subscription to activate</p>
+          <p className="font-extrabold text-sm m-0">Annual subscription required to activate your Partner Hub</p>
           <p className="text-xs m-0 mt-1 leading-relaxed">
-            Your Wholesale Service Partner account has been approved by AMJ Star. Complete your annual
-            subscription to unlock commissions and payouts.
+            Your Wholesale Service Partner features, referral links, and wallet payouts are locked and
+            your share links remain invalid until you purchase your annual subscription.
           </p>
         </div>
         {onGoToSubscription && (
@@ -32,7 +36,7 @@ const PartnerApprovalNotice: React.FC<{
             onClick={onGoToSubscription}
             className="shrink-0 px-4 py-2 rounded-[8px] bg-[#e65c00] hover:bg-[#cc5200] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer border-none transition-colors"
           >
-            Complete Subscription
+            Go to Subscription
           </button>
         )}
       </div>

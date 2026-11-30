@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, CheckCircle2, Clock, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Card, SectionHeader, Badge } from './partner.ui';
-import partnerService, { type PartnerProfile } from '../services/partner.service';
+import partnerService, { hasActivePartnerSubscription, type PartnerProfile } from '../services/partner.service';
 import { loadRazorpay } from '@/features/supplier/utils/loadRazorpay';
 
 interface RazorpayResponse {
@@ -45,11 +45,9 @@ const PartnerSubscription: React.FC<{
   const configuredPrice = profileData?.subscriptionPrice ?? 4999;
   const sub = partner?.subscription;
 
-  const basePrice = Math.round((configuredPrice / 1.18) * 100) / 100;
-  const gstAmount = Math.round((configuredPrice - basePrice) * 100) / 100;
-
-  const isActive = partner?.status === 'active' && sub?.status === 'active';
-  const isPendingSub = partner?.status === 'pending_subscription';
+  const isActive = hasActivePartnerSubscription(partner);
+  const isPendingSub =
+    partner?.status === 'pending_subscription' || (partner?.status === 'active' && !isActive);
   const isAwaitingApproval =
     partner?.status === 'pending_approval' || partner?.status === 'pending';
 
@@ -220,17 +218,9 @@ const PartnerSubscription: React.FC<{
                   Subscription fee has been set to ₹0 by admin — click below to activate immediately with no charge.
                 </div>
               ) : (
-                <div className="mt-4 p-4 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] space-y-2 text-xs">
-                  <div className="flex justify-between text-[#475569]">
-                    <span>Annual Subscription (Base)</span>
-                    <span className="font-bold text-[#0f172a]">₹{basePrice.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between text-[#475569]">
-                    <span>GST (18%)</span>
-                    <span className="font-bold text-[#0f172a]">₹{gstAmount.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t border-[#e2e8f0] text-sm font-extrabold text-[#0f172a]">
-                    <span>Total Payable (incl. GST)</span>
+                <div className="mt-4 p-4 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] text-xs">
+                  <div className="flex justify-between items-center text-sm font-extrabold text-[#0f172a]">
+                    <span>Annual Subscription (incl. GST)</span>
                     <span>₹{configuredPrice.toLocaleString('en-IN')} / year</span>
                   </div>
                 </div>
