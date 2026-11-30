@@ -7,7 +7,7 @@ import Button from '@/shared/components/ui/Button';
 import Modal from '@/shared/components/ui/Modal';
 import MessageModal from '@/shared/components/ui/MessageModal';
 import Sidebar, { type MenuItem } from '@/shared/components/layout/Sidebar';
-import { ShieldCheck, Users, BarChart3, Package, Tags, Menu, Image as ImageIcon, MessageSquare, Settings, Wallet, TrendingUp, FileText, AlertTriangle, CreditCard, Video, LogOut, Megaphone, Briefcase, Store, HeartCrack, HandCoins, UserPlus } from 'lucide-react';
+import { ShieldCheck, Users, BarChart3, Package, Tags, Menu, Image as ImageIcon, MessageSquare, Settings, Wallet, TrendingUp, FileText, AlertTriangle, CreditCard, Video, LogOut, Megaphone, Briefcase, Store, HeartCrack, HandCoins, UserPlus, FileCheck2 } from 'lucide-react';
 import logo from '@/assets/logoo.png';
 import { useQuery } from '@tanstack/react-query';
 import NotificationBell from '@/features/notifications/components/NotificationBell';
@@ -29,6 +29,7 @@ import AdminEarnings from '../components/AdminEarnings';
 import AdminHelpRequests from '../components/AdminHelpRequests';
 import AdminPerformance from '../components/AdminPerformance';
 import AdminSalesOnboardSupplier from '../components/AdminSalesOnboardSupplier';
+import AdminKycVerification from '../components/AdminKycVerification';
 import AdminDisputes from '../components/AdminDisputes';
 import BuyerQueries from '../components/BuyerQueries';
 import ControlAuthority from '../components/ControlAuthority';
@@ -58,6 +59,7 @@ const tabLabel: Record<string, string> = {
   resellers: 'Reseller Verifications',
   'reseller-detail': 'Reseller Profile',
   partners: 'Wholesale Service Partners',
+  'kyc-verification': 'KYC & GST Verification',
   users: 'User Management',
   products: 'Product Queue',
   categories: 'Category Management',
@@ -179,6 +181,7 @@ const AdminDashboard: React.FC = () => {
     { id: 'onboard-supplier', label: 'Onboard Supplier', icon: UserPlus },
     { id: 'resellers', label: 'Manage Resellers', icon: Users },
     { id: 'partners', label: 'Manage Partners', icon: Users, badge: pendingPartnersCount || undefined },
+    { id: 'kyc-verification', label: 'KYC / GST Verification', icon: FileCheck2 },
     { id: 'users', label: 'User Management', icon: Users },
     { id: 'products', label: 'Product Queue', icon: Package, badge: stats?.pendingProducts || undefined },
     { id: 'categories', label: 'Categories', icon: Tags },
@@ -222,6 +225,7 @@ const AdminDashboard: React.FC = () => {
     if (item.id === 'onboard-supplier') return hasPermission('supplier_onboard');
     if (item.id === 'resellers') return hasPermission('reseller_verify');
     if (item.id === 'partners') return hasPermission('user_management');
+    if (item.id === 'kyc-verification') return hasPermission('user_management');
     if (item.id === 'users') return hasPermission('user_management');
     if (item.id === 'products') return hasPermission('product_queue');
     if (item.id === 'categories') return hasPermission('category_management');
@@ -419,6 +423,7 @@ const AdminDashboard: React.FC = () => {
             {activeTab === 'platform-settings' && <AdminPlatformSettings />}
             {activeTab === 'withdrawals' && <AdminWithdrawals />}
             {activeTab === 'partners' && <AdminPartners />}
+            {activeTab === 'kyc-verification' && <AdminKycVerification />}
             {activeTab === 'supplier-plans' && (
               <AdminSupplierPlans onViewSupplier={id => setSearchParams({ tab: 'supplier-detail', id })} />
             )}

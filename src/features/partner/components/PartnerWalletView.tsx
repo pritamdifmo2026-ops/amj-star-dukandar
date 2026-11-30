@@ -145,7 +145,9 @@ const PartnerWalletView: React.FC<{
     partner?.bankDetails?.accountHolderName
   );
   const hasUpi = !!partner?.bankDetails?.upiId;
-  const hasValidPan = PAN_RE.test((partner?.panNumber || '').trim().toUpperCase());
+  const hasPanFormat = PAN_RE.test((partner?.panNumber || '').trim().toUpperCase());
+  const panKycStatus = partner?.kyc?.pan?.status;
+  const hasValidPan = hasPanFormat && panKycStatus === 'VERIFIED';
 
   // Mirrors the server's Section 194H logic so the partner sees the same net figure.
   const parsedAmount = Number(amount) || 0;
@@ -357,12 +359,20 @@ const PartnerWalletView: React.FC<{
           <div className="flex flex-col items-end gap-1.5">
             {hasValidPan ? (
               <Badge tone="success">
-                <ShieldCheck size={11} /> PAN on file · 5% TDS
+                <ShieldCheck size={11} /> PAN verified · 5% TDS
               </Badge>
+            ) : hasPanFormat && panKycStatus === 'REJECTED' ? (
+              <Badge tone="danger">PAN rejected · 20% TDS</Badge>
+            ) : hasPanFormat ? (
+              <Badge tone="warning">PAN pending review · 20% TDS</Badge>
             ) : (
               <Badge tone="warning">No valid PAN · 20% TDS</Badge>
             )}
-            {partner?.gstin && <Badge tone="neutral">GSTIN {partner.gstin}</Badge>}
+            {partner?.gstin && (
+              <Badge tone={partner?.kyc?.gst?.status === 'VERIFIED' ? 'success' : partner?.kyc?.gst?.status === 'REJECTED' ? 'danger' : 'neutral'}>
+                GSTIN {partner.gstin} · {partner?.kyc?.gst?.status === 'VERIFIED' ? 'Verified' : partner?.kyc?.gst?.status === 'REJECTED' ? 'Rejected' : 'Pending'}
+              </Badge>
+            )}
           </div>
         </div>
       </Card>

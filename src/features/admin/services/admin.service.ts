@@ -483,6 +483,22 @@ const adminService = {
     const response = await api.patch(`/admin/unmatched-deals/${id}/note`, { note });
     return response.data.deal;
   },
+
+  getKycQueue: async (params?: { status?: string; role?: string }) => {
+    const response = await api.get('/admin/kyc/queue', { params });
+    return response.data.items as Array<{
+      entityType: 'buyer' | 'partner' | 'supplier' | 'reseller';
+      entityId: string;
+      role: 'buyer' | 'partner' | 'supplier' | 'reseller';
+      name: string;
+      businessName?: string;
+      email?: string;
+      phone?: string;
+      pan?: import('@/shared/components/ui/KycField').KycDocValue;
+      gst?: import('@/shared/components/ui/KycField').KycDocValue;
+      updatedAt: string;
+    }>;
+  },
 };
 
 export default adminService;

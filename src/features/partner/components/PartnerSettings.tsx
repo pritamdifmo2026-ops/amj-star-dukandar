@@ -82,6 +82,7 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
 
   const currentPan = (panDoc.number || '').trim().toUpperCase();
   const isValidPan = PAN_RE.test(currentPan);
+  const isVerifiedPan = isValidPan && panDoc.status === 'VERIFIED';
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -348,7 +349,7 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
               error={settingsErrors.panNumber}
               inputClassName={inputCls}
               badge={
-                isValidPan ? (
+                isVerifiedPan ? (
                   <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                     5% TDS · Sec 194H
                   </span>
@@ -359,8 +360,10 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
                 )
               }
               helperText={
-                isValidPan
-                  ? '✓ Valid PAN on file. Standard 5% TDS applies under Section 194H.'
+                isVerifiedPan
+                  ? '✓ Verified PAN on file. Standard 5% TDS applies under Section 194H.'
+                  : isValidPan
+                  ? '⏳ PAN is awaiting admin verification. 20% TDS applies until verified.'
                   : '⚠️ PAN + document upload is mandatory to avoid 20% penal TDS under Section 206AA.'
               }
             />

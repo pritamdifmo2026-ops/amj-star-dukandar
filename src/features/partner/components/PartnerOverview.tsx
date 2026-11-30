@@ -293,8 +293,12 @@ const PartnerOverview: React.FC<{
           <span className="text-[11px] text-[#64748b]">
             {formatCurrency(withdrawable)} of {formatCurrency(minPayout)} minimum
           </span>
-          {!partner?.panNumber && (
-            <Badge tone="warning">Add PAN to pay 5% TDS instead of 20%</Badge>
+          {partner?.kyc?.pan?.status !== 'VERIFIED' && (
+            <Badge tone="warning">
+              {partner?.panNumber
+                ? 'PAN pending verification (20% TDS until verified)'
+                : 'Add & verify PAN to pay 5% TDS instead of 20%'}
+            </Badge>
           )}
           {!partner?.bankDetails?.accountNumber && !partner?.bankDetails?.upiId && (
             <Badge tone="danger">Bank details required</Badge>
