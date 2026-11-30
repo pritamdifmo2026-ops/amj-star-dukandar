@@ -30,8 +30,7 @@ export function attachInterceptors(client: AxiosInstance): void {
           ? pathname.includes('/admin/login')
           : pathname.includes('/login');
         if (!alreadyOnLogin) {
-          const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-          window.location.href = isAdminPath ? '/admin/login' : `/login?redirect=${redirect}`;
+          window.location.href = isAdminPath ? '/admin/login' : '/login';
         }
       }
       return Promise.reject(error);
