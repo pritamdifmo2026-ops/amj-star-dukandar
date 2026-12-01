@@ -123,8 +123,14 @@ const Register: React.FC = () => {
     setForm(prev => (prev.role === roleFromUrl ? prev : { ...prev, role: roleFromUrl }));
   }, [modeParam]);
 
-  // Validate referral code in real-time (automatically resolves whether it is a Supplier or Partner)
+  const canUseReferral = form.role === 'buyer' || form.role === 'reseller';
+
+  // Validate referral code in real-time (only for Buyer & Reseller signups)
   useEffect(() => {
+    if (!canUseReferral) {
+      setReferralStatus({ loading: false });
+      return;
+    }
     const clean = referralCode.trim().toUpperCase();
     if (clean.length >= 3) {
       let cancelled = false;
@@ -175,7 +181,7 @@ const Register: React.FC = () => {
     } else {
       setReferralStatus({ loading: false });
     }
-  }, [referralCode]);
+  }, [referralCode, canUseReferral]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { mutate: register, isPending } = useRegister();
@@ -277,7 +283,7 @@ const Register: React.FC = () => {
     }
 
     if (form.password.length < 8) newErrors.password = 'Password must be at least 8 characters';
-    if (referralCode.trim()) {
+    if (canUseReferral && referralCode.trim()) {
       if (!/^[A-Z0-9-_]{3,25}$/.test(referralCode.trim())) {
         newErrors.referralCode = 'Referral code must be 3-25 alphanumeric characters';
       } else if (referralStatus.valid === false && !referralStatus.loading) {
@@ -325,8 +331,8 @@ const Register: React.FC = () => {
         role: form.role,
         ...(emailVal ? { email: emailVal, emailOtp: form.emailOtp } : {}),
         ...(phoneVal ? { phone: phoneVal, phoneOtp: form.phoneOtp } : {}),
-        // Referral code is auto-resolved internally to either Supplier or Partner
-        ...(referralCode.trim()
+        // Referral code is only sent for Buyer & Reseller signups (never Supplier or Partner)
+        ...(canUseReferral && referralCode.trim()
           ? referralStatus.type === 'partner'
             ? { partnerCode: referralCode.trim().toUpperCase(), referralCode: referralCode.trim().toUpperCase() }
             : { referralCode: referralCode.trim().toUpperCase() }
@@ -541,8 +547,8 @@ const Register: React.FC = () => {
           </div>
         )}
 
-        {/* ── REFERRAL CODE (Auto-detected Supplier or Wholesale Partner) ── */}
-        {(form.role === 'buyer' || form.role === 'supplier' || form.role === 'reseller') && (
+        {/* ── REFERRAL CODE (Buyer & Reseller only — never shown for Supplier or Partner) ── */}
+        {canUseReferral && (
           <div className="pt-0.5">
             <div className="flex flex-col gap-1.5 p-3 bg-slate-50 border border-slate-200 rounded-[8px]">
               <div className="flex items-center justify-between">
