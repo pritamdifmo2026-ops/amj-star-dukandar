@@ -19,6 +19,7 @@ export const useAdminDashboard = (activeTab: string) => {
   const [confirmVerify, setConfirmVerify] = useState<{
     isOpen: boolean; id: string; type: VerifyEntityType
   }>({ isOpen: false, id: '', type: 'supplier' });
+  const [assignedSalesAdminId, setAssignedSalesAdminId] = useState('');
   const [rejectPrompt, setRejectPrompt] = useState<{
     isOpen: boolean; id: string; type: VerifyEntityType
   }>({ isOpen: false, id: '', type: 'supplier' });
@@ -69,8 +70,15 @@ export const useAdminDashboard = (activeTab: string) => {
   const showMessage = (title: string, message: string, type: MessageModalState['type']) =>
     setMessageModal({ isOpen: true, title, message, type });
 
+  const { data: salesTeam = [] } = useQuery({
+    queryKey: ['admin', 'sales-team'],
+    queryFn: () => adminService.getSalesTeam(),
+    enabled: confirmVerify.isOpen,
+  });
+
   const handleVerifySupplier = async (id: string, status: 'VERIFIED' | 'REJECTED'): Promise<void> => {
     if (status === 'VERIFIED') {
+      setAssignedSalesAdminId('');
       setConfirmVerify({ isOpen: true, id, type: 'supplier' });
     } else {
       setRejectPrompt({ isOpen: true, id, type: 'supplier' });
@@ -80,6 +88,7 @@ export const useAdminDashboard = (activeTab: string) => {
 
   const handleVerifyReseller = async (id: string, status: 'APPROVED' | 'REJECTED'): Promise<void> => {
     if (status === 'APPROVED') {
+      setAssignedSalesAdminId('');
       setConfirmVerify({ isOpen: true, id, type: 'reseller' });
     } else {
       setRejectPrompt({ isOpen: true, id, type: 'reseller' });
@@ -90,14 +99,16 @@ export const useAdminDashboard = (activeTab: string) => {
   const executeVerify = async () => {
     const { id, type } = confirmVerify;
     try {
+      const salesId = assignedSalesAdminId || undefined;
       if (type === 'supplier') {
-        await adminService.verifySupplier(id, 'VERIFIED');
+        await adminService.verifySupplier(id, 'VERIFIED', undefined, salesId);
         queryClient.invalidateQueries({ queryKey: ['admin', 'suppliers'] });
       } else {
-        await adminService.verifyReseller(id, 'APPROVED');
+        await adminService.verifyReseller(id, 'APPROVED', undefined, salesId);
         queryClient.invalidateQueries({ queryKey: ['admin', 'resellers'] });
       }
       setConfirmVerify({ isOpen: false, id: '', type: 'supplier' });
+      setAssignedSalesAdminId('');
       showMessage('Success', `${type === 'supplier' ? 'Supplier' : 'Reseller'} verified successfully`, 'success');
     } catch {
       showMessage('Error', 'Action failed', 'error');
@@ -156,6 +167,9 @@ export const useAdminDashboard = (activeTab: string) => {
     setMessageModal,
     confirmVerify,
     setConfirmVerify,
+    salesTeam,
+    assignedSalesAdminId,
+    setAssignedSalesAdminId,
     rejectPrompt,
     setRejectPrompt,
     rejectionReasonInput,

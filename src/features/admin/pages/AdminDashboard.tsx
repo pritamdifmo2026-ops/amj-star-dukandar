@@ -167,6 +167,7 @@ const AdminDashboard: React.FC = () => {
     // ui state
     messageModal, setMessageModal,
     confirmVerify, setConfirmVerify,
+    salesTeam, assignedSalesAdminId, setAssignedSalesAdminId,
     rejectPrompt, setRejectPrompt,
     rejectionReasonInput, setRejectionReasonInput,
     // handlers
@@ -458,6 +459,28 @@ const AdminDashboard: React.FC = () => {
               They will be notified and can start using their reseller dashboard.
             </p>
           )}
+          <div className="mt-5 text-left">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Assign Sales Person (Optional)
+            </label>
+            <select
+              value={assignedSalesAdminId}
+              onChange={(e) => setAssignedSalesAdminId(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-[8px] border border-[#e2e8f0] text-sm text-slate-800 bg-white outline-none focus:border-primary"
+            >
+              <option value="">-- Select existing sales person / admin --</option>
+              {salesTeam.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name || s.email || 'Admin'}
+                  {s.adminRoleLabel ? ` (${s.adminRoleLabel})` : ''}
+                  {s.phone ? ` · ${s.phone}` : ''}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-[#64748b] mt-1">
+              Assigns their contact &amp; account manager details to this {confirmVerify.type}.
+            </p>
+          </div>
         </div>
       </Modal>
 

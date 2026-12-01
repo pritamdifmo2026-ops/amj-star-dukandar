@@ -25,9 +25,23 @@ const adminService = {
     return response.data.suppliers;
   },
 
-  verifySupplier: async (id: string, status: 'VERIFIED' | 'REJECTED', reason?: string): Promise<AdminSupplier> => {
-    const response = await api.patch(`/admin/suppliers/${id}/verify`, { status, reason });
+  verifySupplier: async (
+    id: string,
+    status: 'VERIFIED' | 'REJECTED',
+    reason?: string,
+    assignedSalesAdminId?: string
+  ): Promise<AdminSupplier> => {
+    const response = await api.patch(`/admin/suppliers/${id}/verify`, {
+      status,
+      reason,
+      ...(assignedSalesAdminId ? { assignedSalesAdminId } : {}),
+    });
     return response.data.supplier;
+  },
+
+  getSalesTeam: async (): Promise<Array<{ _id: string; name?: string; email?: string; phone?: string; role?: string; adminRoleLabel?: string }>> => {
+    const response = await api.get('/admin/sales-team');
+    return response.data.salesTeam || [];
   },
 
   completeSupplierUpgrade: async (id: string): Promise<AdminSupplier> => {
@@ -105,8 +119,17 @@ const adminService = {
     return response.data.resellers;
   },
 
-  verifyReseller: async (id: string, status: 'APPROVED' | 'REJECTED', reason?: string): Promise<AdminReseller> => {
-    const response = await api.patch(`/admin/resellers/${id}/verify`, { status, reason });
+  verifyReseller: async (
+    id: string,
+    status: 'APPROVED' | 'REJECTED',
+    reason?: string,
+    assignedSalesAdminId?: string
+  ): Promise<AdminReseller> => {
+    const response = await api.patch(`/admin/resellers/${id}/verify`, {
+      status,
+      reason,
+      ...(assignedSalesAdminId ? { assignedSalesAdminId } : {}),
+    });
     return response.data.reseller;
   },
 
