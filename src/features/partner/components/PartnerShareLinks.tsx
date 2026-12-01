@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Share2, Link2, ShoppingBag, Users, QrCode, MessageCircle, Check } from 'lucide-react';
+import { Copy, Share2, ShoppingBag, Users, QrCode, MessageCircle, Check } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import { Card, SectionHeader, Badge, FieldLabel } from './partner.ui';
@@ -31,14 +31,6 @@ const LINK_SPECS: LinkSpec[] = [
       'For agents and traders who resell on margin on Dukaandar by AMJ Star. You earn from the platform share on their retail orders.',
     icon: Users,
     pitch: 'Earn margin reselling verified wholesale stock on Dukaandar by AMJ Star. Register as a reseller here:',
-  },
-  {
-    key: 'generic',
-    label: 'Universal link',
-    description:
-      'Lets the person pick their own role. Best for WhatsApp groups and printed material.',
-    icon: Link2,
-    pitch: 'Join AMJ Star — India\'s verified B2B wholesale marketplace. Register here:',
   },
 ];
 

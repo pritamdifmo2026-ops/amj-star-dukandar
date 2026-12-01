@@ -81,7 +81,7 @@ export const PartnerBenchmarkTable: React.FC<PartnerBenchmarkTableProps> = ({
       <div className="mt-3.5 p-3 rounded-[8px] bg-white border border-slate-200 flex items-start gap-2 text-[11px] text-slate-600 leading-relaxed">
         <Info size={14} className="text-slate-400 shrink-0 mt-0.5" />
         <span>
-          Up to ₹50 on a ₹5,000 deal (up to 1%). Exact value depends on what commission the supplier provides. Payouts clear to your available balance in real time when delivery is verified by the buyer.
+          Up to ₹50 on a ₹5,000 deal (up to 1%). Exact value depends on AMJ Star's platform fee on the deal. Payouts clear to your available balance in real time when delivery is verified by the buyer.
         </span>
       </div>
     </div>

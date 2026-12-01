@@ -32,7 +32,9 @@ const PartnerOverview: React.FC<{
 
   const [showBenchmark, setShowBenchmark] = useState(false);
   const pending = isPartnerPending(partner?.status);
-  const totalCustomers = (metrics?.totalBuyersOnboarded || 0) + (metrics?.totalSuppliersOnboarded || 0);
+  const resellersCount = counts?.totalResellersOnboarded ?? 0;
+  const buyersOnlyCount = counts?.totalBuyersOnly ?? (metrics?.totalBuyersOnboarded || 0);
+  const totalCustomers = metrics?.totalBuyersOnboarded || (resellersCount + buyersOnlyCount);
   const withdrawable = wallet?.withdrawableBalance || 0;
   const minPayout = 100;
   const payoutProgress = Math.min(100, Math.round((withdrawable / minPayout) * 100));
@@ -193,16 +195,16 @@ const PartnerOverview: React.FC<{
           onClick={() => onNavigate('customers')}
         />
         <StatCard
-          label="Sellers onboarded"
-          value={metrics?.totalSuppliersOnboarded || 0}
-          hint="Manufacturers and wholesalers"
+          label="Resellers onboarded"
+          value={resellersCount}
+          hint="Dukaandar retail partners"
           icon={Store}
           tone="neutral"
           onClick={() => onNavigate('customers')}
         />
         <StatCard
           label="Buyers onboarded"
-          value={metrics?.totalBuyersOnboarded || 0}
+          value={buyersOnlyCount}
           hint="Retailers and bulk buyers"
           icon={Users}
           tone="neutral"

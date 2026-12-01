@@ -222,13 +222,13 @@ const PartnerSettings: React.FC<{ partner?: PartnerProfile }> = ({ partner }) =>
             <div className="grid grid-cols-2 gap-2 mt-3.5">
               <div className="p-2.5 rounded-[8px] bg-[#fff7ed] border border-[#fed7aa]/70">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9a3412] m-0">
-                  Seller Referral
+                  Reseller Referral
                 </p>
                 <p className="text-sm font-extrabold text-[#7c2d12] m-0 mt-1 leading-tight">
                   Active & Accruing
                 </p>
                 <p className="text-[9px] text-[#9a3412]/80 m-0 mt-0.5 font-medium">
-                  On supplier wholesale sales
+                  On Dukaandar reseller sales
                 </p>
               </div>
               <div className="p-2.5 rounded-[8px] bg-[#eff6ff] border border-[#bfdbfe]/70">

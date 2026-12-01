@@ -202,7 +202,6 @@ export interface PartnerReferrals {
 export interface PartnerReferralLinks {
   buyer: string;
   reseller: string;
-  generic: string;
 }
 
 export interface PartnerDashboardData {
@@ -217,6 +216,8 @@ export interface PartnerDashboardData {
     openIssues: number;
     pendingConcessions: number;
     totalReferredOrders: number;
+    totalResellersOnboarded?: number;
+    totalBuyersOnly?: number;
   };
   approval: {
     isPendingApproval: boolean;

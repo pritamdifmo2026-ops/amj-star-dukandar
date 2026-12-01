@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import env from '@/config/env';
 import { Users, Search, Store, ShoppingBag, LifeBuoy, Phone, Mail, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -8,8 +7,8 @@ import {
 import { shortDate } from './partner.format';
 import type { PartnerReferrals } from '../services/partner.service';
 
-type CustomerKind = 'buyer' | 'seller';
-type Filter = 'all' | 'buyers' | 'sellers';
+type CustomerKind = 'buyer' | 'reseller';
+type Filter = 'all' | 'resellers' | 'buyers';
 
 interface CustomerRow {
   id: string;
@@ -29,15 +28,6 @@ interface CustomerRow {
   createdAt: string;
 }
 
-/** Turns a supplier KYC/onboarding state into something a partner can act on. */
-function supplierStatus(kyc?: string, onboarding?: string): { text: string; tone: Tone } {
-  const k = (kyc || '').toUpperCase();
-  if (k === 'VERIFIED' || k === 'APPROVED') return { text: 'KYC verified', tone: 'success' };
-  if (k === 'REJECTED') return { text: 'KYC rejected', tone: 'danger' };
-  if (onboarding && onboarding.toUpperCase() !== 'COMPLETED') return { text: 'Onboarding', tone: 'warning' };
-  return { text: k ? `KYC ${k.toLowerCase()}` : 'KYC pending', tone: 'warning' };
-}
-
 const PartnerCustomers: React.FC<{
   referrals?: PartnerReferrals;
   isLoading?: boolean;
@@ -47,46 +37,32 @@ const PartnerCustomers: React.FC<{
   const [search, setSearch] = useState('');
 
   const rows = useMemo<CustomerRow[]>(() => {
-    const buyers = (referrals?.buyers || []).map((b) => ({
-      id: b._id,
-      userId: b._id,
-      kind: 'buyer' as const,
-      name: b.name || 'Buyer',
-      roleLabel: (env.ENABLE_RESELLER && b.role === 'reseller') ? 'Reseller' : 'Bulk buyer / retailer',
-      phone: b.phone,
-      email: b.email,
-      statusText: b.isActive === false ? 'Inactive' : 'Active',
-      statusTone: (b.isActive === false ? 'neutral' : 'success') as Tone,
-      orders: b.orders || 0,
-      volume: b.volume || 0,
-      volumeBracket: b.volumeBracket,
-      createdAt: b.createdAt,
-    }));
-
-    const sellers = (referrals?.suppliers || []).map((s) => {
-      const status = supplierStatus(s.kycStatus, s.onboardingStatus);
+    const list = (referrals?.buyers || []).map((b) => {
+      const isReseller = b.role === 'reseller';
       return {
-        id: s._id,
-        ...(s.userId ? { userId: s.userId } : {}),
-        kind: 'seller' as const,
-        name: s.businessName || 'Seller store',
-        roleLabel: 'Manufacturer / wholesaler',
-        phone: s.phone,
-        email: s.email,
-        statusText: status.text,
-        statusTone: status.tone,
-        ...(s.tier ? { tier: s.tier } : {}),
-        orders: s.orders || 0,
-        volume: s.volume || 0,
-        volumeBracket: s.volumeBracket,
-        createdAt: s.createdAt,
+        id: b._id,
+        userId: b._id,
+        kind: (isReseller ? 'reseller' : 'buyer') as CustomerKind,
+        name: b.name || (isReseller ? 'Reseller' : 'Buyer'),
+        roleLabel: isReseller ? 'Dukaandar reseller' : 'Bulk buyer / retailer',
+        phone: b.phone,
+        email: b.email,
+        statusText: b.isActive === false ? 'Inactive' : 'Active',
+        statusTone: (b.isActive === false ? 'neutral' : 'success') as Tone,
+        orders: b.orders || 0,
+        volume: b.volume || 0,
+        volumeBracket: b.volumeBracket,
+        createdAt: b.createdAt,
       };
     });
 
-    return [...buyers, ...sellers].sort(
+    return list.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }, [referrals]);
+
+  const resellerCount = useMemo(() => rows.filter((r) => r.kind === 'reseller').length, [rows]);
+  const buyerCount = useMemo(() => rows.filter((r) => r.kind === 'buyer').length, [rows]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -94,7 +70,7 @@ const PartnerCustomers: React.FC<{
       const matchesKind =
         filter === 'all' ||
         (filter === 'buyers' && row.kind === 'buyer') ||
-        (filter === 'sellers' && row.kind === 'seller');
+        (filter === 'resellers' && row.kind === 'reseller');
       if (!matchesKind) return false;
       if (!q) return true;
       return (
@@ -123,7 +99,7 @@ const PartnerCustomers: React.FC<{
     const header = ['Name', 'Type', 'Role', 'Phone', 'Email', 'Status', 'Orders', 'Volume Tier', 'Joined'];
     const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const body = filtered.map((r) =>
-      [r.name, r.kind === 'seller' ? 'Seller' : 'Buyer', r.roleLabel, r.phone, r.email, r.statusText, r.orders, r.volumeBracket || `${r.orders} orders`, shortDate(r.createdAt)]
+      [r.name, r.kind === 'reseller' ? 'Reseller' : 'Buyer', r.roleLabel, r.phone, r.email, r.statusText, r.orders, r.volumeBracket || `${r.orders} orders`, shortDate(r.createdAt)]
         .map(escape)
         .join(',')
     );
@@ -161,7 +137,7 @@ const PartnerCustomers: React.FC<{
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748b] m-0">Showing</p>
           <p className="text-xl font-extrabold text-[#0f172a] m-0 mt-1">{filtered.length}</p>
           <p className="text-[11px] text-[#94a3b8] m-0">
-            {referrals?.totalSuppliers || 0} sellers · {referrals?.totalBuyers || 0} buyers in total
+            {resellerCount} resellers · {buyerCount} buyers in total
           </p>
         </Card>
         <Card className="p-4">
@@ -183,8 +159,8 @@ const PartnerCustomers: React.FC<{
             onChange={setFilter}
             options={[
               { value: 'all', label: 'All', count: rows.length },
-              { value: 'sellers', label: 'Sellers', count: referrals?.totalSuppliers || 0 },
-              { value: 'buyers', label: 'Buyers', count: referrals?.totalBuyers || 0 },
+              { value: 'resellers', label: 'Resellers', count: resellerCount },
+              { value: 'buyers', label: 'Buyers', count: buyerCount },
             ]}
           />
           <div className="relative flex-1 min-w-[200px]">
@@ -206,7 +182,7 @@ const PartnerCustomers: React.FC<{
             title={rows.length === 0 ? 'No customers yet' : 'No matches'}
             description={
               rows.length === 0
-                ? 'Share your referral links with manufacturers and bulk buyers. Everyone who signs up through them appears here immediately.'
+                ? 'Share your referral links with Dukaandar resellers and bulk buyers. Everyone who signs up through them appears here immediately.'
                 : 'Try a different search term or clear the filter.'
             }
           />
@@ -231,12 +207,12 @@ const PartnerCustomers: React.FC<{
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center ${
-                          row.kind === 'seller'
+                          row.kind === 'reseller'
                             ? 'bg-[#fff7ed] text-[#c2410c]'
                             : 'bg-[#eff6ff] text-[#1d4ed8]'
                         }`}
                       >
-                        {row.kind === 'seller' ? <Store size={15} /> : <ShoppingBag size={15} />}
+                        {row.kind === 'reseller' ? <Store size={15} /> : <ShoppingBag size={15} />}
                       </span>
                       <div className="min-w-0">
                         <p className="font-bold text-[#0f172a] m-0 truncate max-w-[180px]">{row.name}</p>
@@ -245,8 +221,8 @@ const PartnerCustomers: React.FC<{
                     </div>
                   </td>
                   <td className={TD}>
-                    <Badge tone={row.kind === 'seller' ? 'brand' : 'info'}>
-                      {row.kind === 'seller' ? 'Seller' : 'Buyer'}
+                    <Badge tone={row.kind === 'reseller' ? 'brand' : 'info'}>
+                      {row.kind === 'reseller' ? 'Reseller' : 'Buyer'}
                     </Badge>
                     {row.tier && (
                       <span className="block text-[10px] text-[#94a3b8] mt-1 font-semibold">{row.tier}</span>

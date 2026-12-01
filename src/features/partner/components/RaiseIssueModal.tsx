@@ -52,13 +52,12 @@ const RaiseIssueModal: React.FC<{
     }
     if (!selectedCustomerId || selectedCustomerId === 'partner_account') return null;
     const buyer = referrals?.buyers?.find((b) => b._id === selectedCustomerId);
-    if (buyer) return { id: buyer._id, name: buyer.name || buyer.email || 'Referred Buyer', type: 'Buyer' };
-    const supplier = referrals?.suppliers?.find((s) => (s.userId || s._id) === selectedCustomerId);
-    if (supplier) {
+    if (buyer) {
+      const isReseller = buyer.role === 'reseller';
       return {
-        id: supplier.userId || supplier._id,
-        name: supplier.businessName || supplier.email || 'Referred Supplier',
-        type: 'Seller',
+        id: buyer._id,
+        name: buyer.name || buyer.email || (isReseller ? 'Referred Reseller' : 'Referred Buyer'),
+        type: isReseller ? 'Reseller' : 'Buyer',
       };
     }
     return null;
@@ -144,22 +143,26 @@ const RaiseIssueModal: React.FC<{
               disabled={loadingReferrals}
             >
               <option value="">-- Select customer or account --</option>
-              {referrals?.buyers && referrals.buyers.length > 0 && (
-                <optgroup label="Referred Buyers">
-                  {referrals.buyers.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      Buyer: {b.name || 'Unnamed'} {b.phone ? `(${b.phone})` : b.email ? `(${b.email})` : ''}
-                    </option>
-                  ))}
+              {referrals?.buyers && referrals.buyers.some((b) => b.role === 'reseller') && (
+                <optgroup label="Referred Resellers (Dukaandar)">
+                  {referrals.buyers
+                    .filter((b) => b.role === 'reseller')
+                    .map((r) => (
+                      <option key={r._id} value={r._id}>
+                        Reseller: {r.name || 'Unnamed'} {r.phone ? `(${r.phone})` : r.email ? `(${r.email})` : ''}
+                      </option>
+                    ))}
                 </optgroup>
               )}
-              {referrals?.suppliers && referrals.suppliers.length > 0 && (
-                <optgroup label="Referred Suppliers / Sellers">
-                  {referrals.suppliers.map((s) => (
-                    <option key={s.userId || s._id} value={s.userId || s._id}>
-                      Seller: {s.businessName || 'Unnamed'} {s.phone ? `(${s.phone})` : s.email ? `(${s.email})` : ''}
-                    </option>
-                  ))}
+              {referrals?.buyers && referrals.buyers.some((b) => b.role !== 'reseller') && (
+                <optgroup label="Referred Buyers">
+                  {referrals.buyers
+                    .filter((b) => b.role !== 'reseller')
+                    .map((b) => (
+                      <option key={b._id} value={b._id}>
+                        Buyer: {b.name || 'Unnamed'} {b.phone ? `(${b.phone})` : b.email ? `(${b.email})` : ''}
+                      </option>
+                    ))}
                 </optgroup>
               )}
               <optgroup label="Partner Account">

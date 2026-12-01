@@ -713,7 +713,7 @@ export const AdminPartners: React.FC = () => {
                 </span>
                 <div>
                   <div className="text-xs font-bold">{pendingCount} Wholesale Partner{pendingCount > 1 ? 's' : ''} Awaiting Approval</div>
-                  <div className="text-[11px] text-amber-700">Self-registered partners must be approved before they can onboard suppliers/buyers and withdraw commissions.</div>
+                  <div className="text-[11px] text-amber-700">Self-registered partners must be approved before they can refer resellers/buyers and withdraw commissions.</div>
                 </div>
               </div>
               <Button
@@ -738,7 +738,7 @@ export const AdminPartners: React.FC = () => {
               </span>
               <div>
                 <div className="text-xs font-bold">Pending Self-Registered Partners ({pendingCount})</div>
-                <div className="text-[11px] text-amber-700">Self-registered partners are listed here until approved or rejected. Approving activates their account so they can onboard suppliers/buyers.</div>
+                <div className="text-[11px] text-amber-700">Self-registered partners are listed here until approved or rejected. Approving activates their account so they can refer resellers/buyers.</div>
               </div>
             </div>
           )}
@@ -798,7 +798,7 @@ export const AdminPartners: React.FC = () => {
                           <td className={tdCls}>
                             <div className="flex flex-col gap-0.5">
                               <span className="font-bold text-slate-800 text-xs">
-                                {p.sellerCommissionPercent ?? 15}% <span className="text-slate-400 font-normal">Seller</span> · {p.buyerCommissionPercent ?? 10}% <span className="text-slate-400 font-normal">Buyer</span>
+                                {p.sellerCommissionPercent ?? 15}% <span className="text-slate-400 font-normal">Reseller</span> · {p.buyerCommissionPercent ?? 10}% <span className="text-slate-400 font-normal">Buyer</span>
                               </span>
                               <span className="text-[10px] text-slate-400 font-medium">
                                 ({p.commissionSharePercent ?? ((p.sellerCommissionPercent ?? 15) + (p.buyerCommissionPercent ?? 10))}% total if both)
@@ -807,11 +807,8 @@ export const AdminPartners: React.FC = () => {
                           </td>
                           <td className={tdCls}>
                             <div className="flex items-center gap-1.5 text-[11px]">
-                              <span className="text-amber-800 bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded font-bold" title="Suppliers referred">
-                                {p.metrics?.totalSuppliersOnboarded || 0} Supp
-                              </span>
-                              <span className="text-blue-800 bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 rounded font-bold" title="Buyers referred">
-                                {p.metrics?.totalBuyersOnboarded || 0} Buy
+                              <span className="text-blue-800 bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 rounded font-bold" title="Buyers & Resellers referred">
+                                {p.metrics?.totalBuyersOnboarded || 0} Network
                               </span>
                             </div>
                           </td>
@@ -1136,14 +1133,14 @@ export const AdminPartners: React.FC = () => {
                 <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/80 text-xs space-y-1">
                   <div className="font-bold text-amber-900">Dual-Sided Referral Commission Allocation</div>
                   <div className="text-[11px] text-amber-800 leading-relaxed">
-                    Set the commission % carved out of AMJ Star's platform fee when this partner refers the Seller, the Buyer, or both:
+                    Set the commission % carved out of AMJ Star's platform fee when this partner refers the Reseller, the Buyer, or both:
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
-                      Seller Referral Cut (%)
+                      Reseller Referral Cut (%)
                     </label>
                     <input
                       type="number"
@@ -1154,7 +1151,7 @@ export const AdminPartners: React.FC = () => {
                       onChange={(e) => setApprovalSellerCommission(Math.round(Number(e.target.value)) || 0)}
                       className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-800 outline-none focus:border-indigo-600"
                     />
-                    <span className="text-[10px] text-slate-400 mt-0.5 block">When Seller was referred by this partner</span>
+                    <span className="text-[10px] text-slate-400 mt-0.5 block">When Reseller was referred by this partner</span>
                   </div>
 
                   <div>
@@ -1182,10 +1179,10 @@ export const AdminPartners: React.FC = () => {
                 </div>
 
                 <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                  <div>• <strong>Only Seller referred (Buyer organic):</strong> Partner earns {approvalSellerCommission}% (Buyer cut 0%).</div>
-                  <div>• <strong>Only Buyer referred (Seller organic):</strong> Partner earns {approvalBuyerCommission}% (Seller cut 0%).</div>
+                  <div>• <strong>Only Reseller referred (Buyer organic):</strong> Partner earns {approvalSellerCommission}% (Buyer cut 0%).</div>
+                  <div>• <strong>Only Buyer referred (Reseller organic):</strong> Partner earns {approvalBuyerCommission}% (Reseller cut 0%).</div>
                   <div>• <strong>Both referred by this partner:</strong> Partner earns {approvalSellerCommission + approvalBuyerCommission}%.</div>
-                  <div>• <strong>Different partners:</strong> Seller's partner gets {approvalSellerCommission}%, Buyer's partner gets {approvalBuyerCommission}%.</div>
+                  <div>• <strong>Different partners:</strong> Reseller's partner gets {approvalSellerCommission}%, Buyer's partner gets {approvalBuyerCommission}%.</div>
                 </div>
 
                 {/* Assigned Helpline & Support Contact for Partner */}
@@ -1433,7 +1430,7 @@ export const AdminPartners: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Seller Referral Cut (%)
+                    Reseller Referral Cut (%)
                   </label>
                   <div className="relative">
                     <input
@@ -1451,7 +1448,7 @@ export const AdminPartners: React.FC = () => {
                     />
                     <span className="absolute right-2.5 top-2 text-xs font-bold text-slate-400 select-none">%</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Sales by their referred sellers</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Sales by their referred resellers</span>
                 </div>
 
                 <div>

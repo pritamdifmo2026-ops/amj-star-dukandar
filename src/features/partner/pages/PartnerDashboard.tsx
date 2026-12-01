@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Users, Receipt, CircleDollarSign, Wallet, Share2,
-  ShieldAlert, LifeBuoy, HandCoins, Bell, Settings as SettingsIcon,
+  ShieldAlert, LifeBuoy, Bell, Settings as SettingsIcon,
   Menu, LogOut, AlertCircle, CreditCard, Building2, Lock,
 } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
@@ -139,12 +139,6 @@ const PartnerDashboard: React.FC = () => {
       label: 'Customer Support',
       icon: LifeBuoy,
       ...(counts?.openIssues ? { badge: counts.openIssues } : {}),
-    },
-    {
-      id: 'concessions',
-      label: 'Concessions',
-      icon: HandCoins,
-      ...(counts?.pendingConcessions ? { badge: counts.pendingConcessions } : {}),
     },
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
     { id: 'franchise', label: 'Franchisee Partner', icon: Building2 },

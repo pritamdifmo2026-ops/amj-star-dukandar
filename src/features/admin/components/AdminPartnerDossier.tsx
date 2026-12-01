@@ -264,14 +264,14 @@ const AdminPartnerDossier: React.FC<{
             {/* ── Network activity ── */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <Stat
-                label="Sellers referred"
-                value={data.referrals.totalSuppliers}
+                label="Resellers referred"
+                value={data.referrals.buyers.filter((b) => (b as { role?: string }).role === 'reseller').length}
                 icon={Store}
                 accent="bg-orange-50 text-orange-600 border-orange-200"
               />
               <Stat
                 label="Buyers referred"
-                value={data.referrals.totalBuyers}
+                value={data.referrals.buyers.filter((b) => (b as { role?: string }).role !== 'reseller').length}
                 icon={ShoppingBag}
                 accent="bg-blue-50 text-blue-600 border-blue-200"
               />
@@ -312,7 +312,7 @@ const AdminPartnerDossier: React.FC<{
                     <dt className="text-slate-500">Revenue share</dt>
                     <dd className="font-black text-slate-900 m-0 text-right">
                       <div>
-                        {partner?.sellerCommissionPercent ?? 15}% <span className="text-slate-400 font-normal">Seller</span> · {partner?.buyerCommissionPercent ?? 10}% <span className="text-slate-400 font-normal">Buyer</span>
+                        {partner?.sellerCommissionPercent ?? 15}% <span className="text-slate-400 font-normal">Reseller</span> · {partner?.buyerCommissionPercent ?? 10}% <span className="text-slate-400 font-normal">Buyer</span>
                       </div>
                       <div className="text-[10px] text-slate-400 font-normal">
                         ({partner?.commissionSharePercent ?? ((partner?.sellerCommissionPercent ?? 15) + (partner?.buyerCommissionPercent ?? 10))}% if both parties referred)
@@ -446,7 +446,7 @@ const AdminPartnerDossier: React.FC<{
                 {(
                   [
                     ['deals', `Deals & Orders (${data.deals?.length ?? data.activity.referredOrders})`],
-                    ['network', `Network (${data.referrals.totalBuyers + data.referrals.totalSuppliers})`],
+                    ['network', `Network (${data.referrals.totalBuyers})`],
                     ['commissions', `Commission ledger (${data.commissions.length})`],
                     ['payouts', `Payouts (${data.payouts.length})`],
                   ] as Array<[DossierTab, string]>
@@ -554,9 +554,9 @@ const AdminPartnerDossier: React.FC<{
                         className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500"
                       >
                         <option value="all">All Attributions</option>
-                        <option value="both">Both Buyer & Seller Referred</option>
+                        <option value="both">Both Parties Referred</option>
                         <option value="buyer_referred">Buyer Referred Only</option>
-                        <option value="supplier_referred">Seller Referred Only</option>
+                        <option value="supplier_referred">Reseller / Legacy Seller Referred</option>
                       </select>
                     </div>
                   </div>
