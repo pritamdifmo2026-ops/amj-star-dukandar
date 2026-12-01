@@ -17,6 +17,7 @@ const parseModeToRole = (mode: string | null): 'buyer' | 'reseller' | 'supplier'
   if (m === 'supplier' || m === 'seller') return 'supplier';
   if (m === 'reseller' && env.ENABLE_RESELLER) return 'reseller';
   if (m === 'partner') return 'partner';
+  if (env.IS_DUKAANDAR && !m) return 'reseller';
   return 'buyer';
 };
 

@@ -21,13 +21,13 @@ const ResellerGuard: React.FC<ResellerGuardProps> = ({ children }) => {
           const data = await resellerService.getProfile();
           if (data) {
             dispatch(setResellerProfile(data));
-            if (data.status !== 'APPROVED') {
+            if (data.status !== 'APPROVED' && data.status !== 'PENDING_SUBSCRIPTION') {
               setNeedsOnboarding(true);
             }
           } else {
             setNeedsOnboarding(true);
           }
-        } else if (profile.status !== 'APPROVED') {
+        } else if (profile.status !== 'APPROVED' && profile.status !== 'PENDING_SUBSCRIPTION') {
           setNeedsOnboarding(true);
         }
       } catch (err) {

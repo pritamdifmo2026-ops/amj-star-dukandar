@@ -36,7 +36,7 @@ import Checkout from '@/features/order/pages/Checkout';
 export const publicRoutes: RouteObject[] = [
   {
     path: ROUTES.HOME,
-    element: <Landing />,
+    element: env.IS_DUKAANDAR ? <Resellers /> : <Landing />,
   },
   {
     path: '/about',

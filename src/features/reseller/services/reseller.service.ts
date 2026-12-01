@@ -34,7 +34,15 @@ export interface ResellerProfile {
   };
   idProofUrl?: string;
   subscriptionPlan?: 'Starter' | 'Basic' | 'Standard' | 'Premium';
-  status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status?: 'PENDING' | 'PENDING_SUBSCRIPTION' | 'APPROVED' | 'REJECTED';
+  subscription?: {
+    status: 'pending_payment' | 'active' | 'expired';
+    price: number;
+    amountPaid: number;
+    startDate?: string;
+    expiryDate?: string;
+  };
+  daysRemaining?: number | null;
   rejectionReason?: string;
   step?: number;
   storeSlug?: string;
@@ -197,7 +205,63 @@ const resellerService = {
   getWithdrawals: async () => {
     const response = await apiClient.get('/wallet/withdrawals');
     return response.data;
-  }
+  },
+
+  // ─── Subscription ────────────────────────────────────────────────────────
+  getSubscriptionStatus: async () => {
+    const response = await apiClient.get('/reseller/subscription');
+    return response.data as {
+      success: boolean;
+      status: 'PENDING' | 'PENDING_SUBSCRIPTION' | 'APPROVED' | 'REJECTED';
+      subscription?: {
+        status: 'pending_payment' | 'active' | 'expired';
+        price: number;
+        amountPaid: number;
+        startDate?: string;
+        expiryDate?: string;
+      };
+      daysRemaining?: number | null;
+      subscriptionPrice: number;
+      isActive: boolean;
+    };
+  },
+
+  createSubscriptionOrder: async () => {
+    const response = await apiClient.post('/reseller/subscription/order');
+    return response.data as {
+      success: boolean;
+      activated?: boolean;
+      remitted?: boolean;
+      razorpayOrderId?: string;
+      amount?: number;
+      currency?: string;
+      keyId?: string;
+      totalPayable?: number;
+      reseller?: any;
+      message?: string;
+    };
+  },
+
+  verifySubscription: async (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) => {
+    const response = await apiClient.post('/reseller/subscription/verify', payload);
+    return response.data;
+  },
 };
+
+export function hasActiveResellerSubscription(profile?: {
+  status?: string;
+  subscription?: { status?: string; expiryDate?: string };
+} | null): boolean {
+  if (!profile || profile.status !== 'APPROVED') return false;
+  if (profile.subscription?.status !== 'active') return false;
+  if (profile.subscription.expiryDate && new Date(profile.subscription.expiryDate) <= new Date()) {
+    return false;
+  }
+  return true;
+}
 
 export default resellerService;

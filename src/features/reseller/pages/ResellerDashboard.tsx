@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/auth.slice';
-import { LayoutDashboard, ShoppingBag, CreditCard, History, LogOut, TrendingUp, Package, Users, Search, ArrowUpRight, Menu, Bell, Mail, LifeBuoy, Store, UserPlus, BarChart3, Settings as SettingsIcon, Handshake, Zap } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, CreditCard, History, LogOut, TrendingUp, Package, Users, Search, ArrowUpRight, Menu, Bell, Mail, LifeBuoy, Store, UserPlus, BarChart3, Settings as SettingsIcon, Handshake, Zap, Lock, AlertTriangle } from 'lucide-react';
 import Sidebar, { type MenuItem } from '@/shared/components/layout/Sidebar';
 import logo from '@/assets/logoo.png';
 import Modal from '@/shared/components/ui/Modal';
@@ -18,7 +18,8 @@ import ResellerActionCenter from '../components/ResellerActionCenter';
 import ResellerLeads from '../components/ResellerLeads';
 import ResellerOrders from '../components/ResellerOrders';
 import ResellerPayouts from '../components/ResellerPayouts';
-import resellerService from '../services/reseller.service';
+import ResellerSubscription from '../components/ResellerSubscription';
+import resellerService, { hasActiveResellerSubscription } from '../services/reseller.service';
 
 const ResellerDashboard: React.FC = () => {
 const dispatch = useAppDispatch();
@@ -51,8 +52,18 @@ const dispatch = useAppDispatch();
     { id: 'performance', label: 'Performance', icon: BarChart3 },
     { id: 'history', label: 'Activity History', icon: History },
     { id: 'tasks', label: 'Action Center', icon: Zap },
+    { id: 'subscription', label: 'Subscription', icon: CreditCard },
     { id: 'settings', label: 'Settings', icon: SettingsIcon },
   ];
+
+  const subscriptionLocked = Boolean(
+    profile &&
+      (profile.status === 'PENDING_SUBSCRIPTION' ||
+        (profile.status === 'APPROVED' && !hasActiveResellerSubscription(profile)))
+  );
+  const isLockedTab = subscriptionLocked && !['subscription', 'settings'].includes(activeView);
+  const daysRemaining = typeof (profile as any)?.daysRemaining === 'number' ? (profile as any).daysRemaining : null;
+  const showRenewalWarning = !subscriptionLocked && daysRemaining !== null && daysRemaining <= 5;
 
   const handleLogout = () => setShowLogoutModal(true);
   const confirmLogout = () => { dispatch(logout()); window.location.href = '/'; };
@@ -229,30 +240,86 @@ const dispatch = useAppDispatch();
       />
 
       <main className="flex-1 ml-[260px] p-10 transition-all max-lg:ml-0 max-lg:pt-[calc(72px+env(safe-area-inset-top,0px))] max-lg:px-4 max-lg:pb-4">
-        {activeView === 'overview' && (
-          <header className="flex justify-between items-start mb-8 max-sm:flex-col max-sm:gap-4">
-            <div>
-              <h1 className="text-[1.75rem] font-extrabold text-[#0f172a] m-0 mb-1">Welcome, {profile?.fullName || user?.name}</h1>
-              <p className="text-[#64748b] m-0">Grow your business with AMJSTAR's high-quality supplier network.</p>
+        {subscriptionLocked && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-[12px] bg-[#fff7ed] border border-[#fed7aa] text-[#9a3412]">
+            <CreditCard size={20} className="shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="font-extrabold text-sm m-0">Annual subscription required to activate your Reseller Hub</p>
+              <p className="text-xs m-0 mt-1 leading-relaxed">
+                Your Dukaandar storefront, product catalog, leads, and payouts are locked until you complete your annual subscription.
+              </p>
             </div>
-            <Button onClick={() => setActiveView('browse')} className="flex items-center gap-2">
-              <Search size={18} /> Browse Products
-            </Button>
-          </header>
+            <button
+              onClick={() => setActiveView('subscription')}
+              className="shrink-0 px-4 py-2 rounded-[8px] bg-[#e65c00] hover:bg-[#cc5200] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer border-none transition-colors"
+            >
+              Go to Subscription
+            </button>
+          </div>
         )}
 
-        {activeView === 'overview' && renderOverview()}
-        {activeView === 'storefront' && <ResellerStorefront />}
-        {activeView === 'leads' && <ResellerLeads />}
-        {activeView === 'tasks' && <ResellerActionCenter />}
-        {activeView === 'browse' && <ResellerBrowseProducts />}
-        {activeView === 'my-products' && <ResellerMyProducts />}
-        {activeView === 'orders' && <ResellerOrders />}
-        {activeView === 'payouts' && <ResellerPayouts />}
-        {activeView === 'performance' && <ResellerPerformance />}
-        {activeView === 'supplier-partners' && <ResellerSupplierPartners />}
-        {activeView === 'history' && <ResellerHistory />}
-        {activeView === 'settings' && <ResellerSettings />}
+        {showRenewalWarning && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-[12px] bg-amber-50 border border-amber-300 text-amber-900">
+            <AlertTriangle size={20} className="shrink-0 text-amber-600" />
+            <div className="flex-1 min-w-0">
+              <p className="font-extrabold text-sm m-0">
+                {daysRemaining === 0
+                  ? 'Your Dukaandar subscription expires today!'
+                  : `Your Dukaandar subscription expires in ${daysRemaining} day${daysRemaining > 1 ? 's' : ''}!`}
+              </p>
+              <p className="text-xs m-0 mt-1 leading-relaxed">
+                Renew now to keep your storefront and dashboard active — early renewal extends your current expiry by 1 year.
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveView('subscription')}
+              className="shrink-0 px-4 py-2 rounded-[8px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer border-none transition-colors"
+            >
+              Renew Now
+            </button>
+          </div>
+        )}
+
+        {isLockedTab ? (
+          <div className="bg-white border border-[#e2e8f0] rounded-[12px] p-10 text-center flex flex-col items-center gap-3">
+            <span className="w-12 h-12 rounded-full bg-[#fff7ed] text-[#e65c00] flex items-center justify-center">
+              <Lock size={22} />
+            </span>
+            <h3 className="text-base font-extrabold text-[#0f172a] m-0">Subscription Required</h3>
+            <p className="text-xs text-[#64748b] m-0 max-w-md leading-relaxed">
+              This section is locked until your annual Dukaandar Reseller subscription is active.
+            </p>
+            <Button onClick={() => setActiveView('subscription')}>Complete Subscription</Button>
+          </div>
+        ) : (
+          <>
+            {activeView === 'overview' && (
+              <header className="flex justify-between items-start mb-8 max-sm:flex-col max-sm:gap-4">
+                <div>
+                  <h1 className="text-[1.75rem] font-extrabold text-[#0f172a] m-0 mb-1">Welcome, {profile?.fullName || user?.name}</h1>
+                  <p className="text-[#64748b] m-0">Grow your business with AMJSTAR's high-quality supplier network.</p>
+                </div>
+                <Button onClick={() => setActiveView('browse')} className="flex items-center gap-2">
+                  <Search size={18} /> Browse Products
+                </Button>
+              </header>
+            )}
+
+            {activeView === 'overview' && renderOverview()}
+            {activeView === 'storefront' && <ResellerStorefront />}
+            {activeView === 'leads' && <ResellerLeads />}
+            {activeView === 'tasks' && <ResellerActionCenter />}
+            {activeView === 'browse' && <ResellerBrowseProducts />}
+            {activeView === 'my-products' && <ResellerMyProducts />}
+            {activeView === 'orders' && <ResellerOrders />}
+            {activeView === 'payouts' && <ResellerPayouts />}
+            {activeView === 'performance' && <ResellerPerformance />}
+            {activeView === 'supplier-partners' && <ResellerSupplierPartners />}
+            {activeView === 'history' && <ResellerHistory />}
+            {activeView === 'subscription' && <ResellerSubscription />}
+            {activeView === 'settings' && <ResellerSettings />}
+          </>
+        )}
       </main>
 
       <Modal isOpen={showLogoutModal} onClose={() => setShowLogoutModal(false)} title="Confirm Logout">

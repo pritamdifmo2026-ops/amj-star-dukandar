@@ -9,12 +9,13 @@ const cardCls = "bg-white rounded-[10px] border border-[#eef2f6] p-6 shadow-[0_1
 const labelCls = "block text-xs font-bold uppercase text-[#94a3b8] tracking-wider mb-2";
 const inputCls = "w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2.5 text-sm outline-none focus:border-primary transition-colors";
 
-const PLAN_DEFAULTS = { VERIFIED: 2100, GAMMA: 21000, BETA: 51000, PARTNER: 4999 };
+const PLAN_DEFAULTS = { VERIFIED: 2100, GAMMA: 21000, BETA: 51000, PARTNER: 4999, RESELLER: 999 };
 const PLAN_LABELS: Record<string, string> = {
   VERIFIED: 'Verified Supplier',
   GAMMA: 'SME TrustSEAL Gamma',
   BETA: 'SME TrustSEAL Beta',
   PARTNER: 'Wholesale Partner (Annual, incl. GST)',
+  RESELLER: 'Dukaandar Reseller (Annual, incl. GST)',
 };
 const GST_RATE = 18;
 
@@ -38,7 +39,7 @@ const AdminPlatformSettings: React.FC = () => {
   const [socialForm, setSocialForm] = useState({ facebook: '', twitter: '', linkedin: '', instagram: '' });
   const [phoneError, setPhoneError] = useState('');
 
-  const [planForm, setPlanForm] = useState({ VERIFIED: '2100', GAMMA: '21000', BETA: '51000', PARTNER: '4999' });
+  const [planForm, setPlanForm] = useState({ VERIFIED: '2100', GAMMA: '21000', BETA: '51000', PARTNER: '4999', RESELLER: '999' });
   const [planEditing, setPlanEditing] = useState(false);
 
   useEffect(() => {
@@ -63,6 +64,7 @@ const AdminPlatformSettings: React.FC = () => {
         GAMMA: String(settings.planPrices?.GAMMA ?? PLAN_DEFAULTS.GAMMA),
         BETA: String(settings.planPrices?.BETA ?? PLAN_DEFAULTS.BETA),
         PARTNER: String(settings.planPrices?.PARTNER ?? PLAN_DEFAULTS.PARTNER),
+        RESELLER: String(settings.planPrices?.RESELLER ?? PLAN_DEFAULTS.RESELLER),
       });
     }
   }, [settings]);
@@ -111,6 +113,7 @@ const AdminPlatformSettings: React.FC = () => {
         GAMMA: Number(planForm.GAMMA),
         BETA: Number(planForm.BETA),
         PARTNER: Number(planForm.PARTNER),
+        RESELLER: Number(planForm.RESELLER),
       },
     }),
     onSuccess: () => {
@@ -121,7 +124,7 @@ const AdminPlatformSettings: React.FC = () => {
     onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to save plan prices'),
   });
 
-  const planKeys = ['VERIFIED', 'GAMMA', 'BETA', 'PARTNER'] as const;
+  const planKeys = ['VERIFIED', 'GAMMA', 'BETA', 'PARTNER', 'RESELLER'] as const;
 
   if (isLoading) return <div className="py-16 text-center text-sm text-[#64748b]">Loading settings…</div>;
 
@@ -307,7 +310,7 @@ const AdminPlatformSettings: React.FC = () => {
         <div className="flex flex-col gap-4">
           {planKeys.map(key => {
             const rawVal = planEditing ? Number(planForm[key]) || 0 : (settings?.planPrices?.[key] ?? PLAN_DEFAULTS[key]);
-            const isInclusive = key === 'PARTNER';
+            const isInclusive = key === 'PARTNER' || key === 'RESELLER';
             const base = isInclusive ? Math.round((rawVal / 1.18) * 100) / 100 : rawVal;
             const gst = isInclusive
               ? Math.round((rawVal - base) * 100) / 100
@@ -375,6 +378,7 @@ const AdminPlatformSettings: React.FC = () => {
                       GAMMA: String(settings.planPrices?.GAMMA ?? PLAN_DEFAULTS.GAMMA),
                       BETA: String(settings.planPrices?.BETA ?? PLAN_DEFAULTS.BETA),
                       PARTNER: String(settings.planPrices?.PARTNER ?? PLAN_DEFAULTS.PARTNER),
+                      RESELLER: String(settings.planPrices?.RESELLER ?? PLAN_DEFAULTS.RESELLER),
                     });
                   }
                 }}
