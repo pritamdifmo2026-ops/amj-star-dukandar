@@ -95,13 +95,29 @@ const supplierService = {
     return response.data;
   },
 
-  respondToRequest: async (partnershipId: string, action: 'APPROVED' | 'REJECTED', rejectionReason?: string) => {
-    const response = await apiClient.post(`/partnership/respond/${partnershipId}`, { action, rejectionReason });
+  respondToRequest: async (
+    partnershipId: string,
+    action: 'APPROVED' | 'REJECTED',
+    rejectionReason?: string,
+    resellerPaymentOptions?: string[]
+  ) => {
+    const response = await apiClient.post(`/partnership/respond/${partnershipId}`, {
+      action,
+      rejectionReason,
+      resellerPaymentOptions,
+    });
     return response.data;
   },
 
   getPartners: async () => {
     const response = await apiClient.get('/partnership/partners');
+    return response.data;
+  },
+
+  updatePartnerPaymentOptions: async (partnershipId: string, resellerPaymentOptions: string[]) => {
+    const response = await apiClient.patch(`/partnership/partners/${partnershipId}/payment-options`, {
+      resellerPaymentOptions,
+    });
     return response.data;
   },
   

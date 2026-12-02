@@ -13,8 +13,10 @@ const SupplierPartnerships: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'requests' | 'partners'>('requests');
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null);
-  const [modalType, setModalType] = useState<'APPROVE' | 'REJECT' | null>(null);
+  const [modalType, setModalType] = useState<'APPROVE' | 'REJECT' | 'EDIT_PAYMENTS' | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [paymentOpts, setPaymentOpts] = useState<string[]>(['PREPAID']);
+  const [savingPayments, setSavingPayments] = useState(false);
 
   useEffect(() => { fetchData(); }, []);
 
@@ -33,14 +35,43 @@ const SupplierPartnerships: React.FC = () => {
 
   const handleRespond = async (id: string, action: 'APPROVED' | 'REJECTED', reason?: string) => {
     try {
-      await supplierService.respondToRequest(id, action, reason);
+      await supplierService.respondToRequest(id, action, reason, action === 'APPROVED' ? paymentOpts : undefined);
       toast.success(`Request ${action.toLowerCase()} successfully`);
       setModalType(null); setSelectedRequest(null); setRejectionReason('');
       fetchData();
     } catch (err: any) { toast.error(err.response?.data?.message || 'Failed to respond'); }
   };
 
-  const openModal = (req: any, type: 'APPROVE' | 'REJECT') => { setSelectedRequest(req); setModalType(type); setRejectionReason(''); };
+  const handleSavePaymentOptions = async () => {
+    if (!selectedRequest) return;
+    if (paymentOpts.length === 0) {
+      toast.error('Select at least one payment option');
+      return;
+    }
+    setSavingPayments(true);
+    try {
+      await supplierService.updatePartnerPaymentOptions(selectedRequest._id, paymentOpts);
+      toast.success('Reseller payment options updated');
+      setModalType(null);
+      setSelectedRequest(null);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to update payment options');
+    } finally {
+      setSavingPayments(false);
+    }
+  };
+
+  const openModal = (req: any, type: 'APPROVE' | 'REJECT' | 'EDIT_PAYMENTS') => {
+    setSelectedRequest(req);
+    setModalType(type);
+    setRejectionReason('');
+    setPaymentOpts(
+      Array.isArray(req.resellerPaymentOptions) && req.resellerPaymentOptions.length > 0
+        ? req.resellerPaymentOptions
+        : ['PREPAID']
+    );
+  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center py-20 text-[#64748b] gap-4">
@@ -117,13 +148,23 @@ const SupplierPartnerships: React.FC = () => {
               <div key={partner._id} className={sectionCls}>
                 <div className="flex justify-between items-center mb-4">
                   <div className="flex items-center gap-2 font-bold text-[#1e293b]"><Store size={20} /> {partner.reseller?.storeName}</div>
-                  <span className="text-xs text-[#64748b]">Active Partner Since {new Date(partner.respondedAt).toLocaleDateString()}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-[#64748b]">Active Partner Since {new Date(partner.respondedAt).toLocaleDateString()}</span>
+                    <button
+                      type="button"
+                      onClick={() => openModal(partner, 'EDIT_PAYMENTS')}
+                      className="text-xs font-bold text-primary bg-[#fff7ed] border border-[#fed7aa] px-2.5 py-1 rounded-[6px] cursor-pointer hover:bg-[#ffedd5]"
+                    >
+                      Edit Payment Options
+                    </button>
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+                <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-1">
                   {[
                     { label: 'Reseller Name', val: partner.reseller?.fullName || partner.reseller?.user?.name || partner.reseller?.storeName || 'N/A' },
                     { label: 'Location', val: `${partner.reseller?.city}, ${partner.reseller?.state}` },
                     { label: 'Authorized Product', val: partner.product?.name },
+                    { label: 'Allowed Payment Options', val: (partner.resellerPaymentOptions?.length ? partner.resellerPaymentOptions : ['PREPAID']).join(', ') },
                   ].map(({ label, val }) => (
                     <div key={label}>
                       <span className="text-xs font-bold uppercase text-[#94a3b8] tracking-wider block mb-1">{label}</span>
@@ -145,7 +186,7 @@ const SupplierPartnerships: React.FC = () => {
             </p>
             <div className="mb-6">
               <h4 className="font-bold text-sm mb-3 text-[#1e293b]">Partner Profile</h4>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 mb-4">
                 {[
                   { label: 'Business', val: selectedRequest.reseller?.storeName },
                   { label: 'Contact', val: selectedRequest.reseller?.user?.name || 'N/A' },
@@ -158,12 +199,55 @@ const SupplierPartnerships: React.FC = () => {
                   </div>
                 ))}
               </div>
+              <div className="bg-[#fff7ed] border border-[#fed7aa] rounded-[8px] p-3">
+                <label className="text-xs font-bold uppercase text-[#9a3412] tracking-wider block mb-2">
+                  Payment Options Allowed for This Reseller (All Orders)
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  {(['PREPAID', 'COD', 'ON_CREDIT'] as const).map(opt => (
+                    <label key={opt} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e293b] bg-white border border-[#fed7aa] px-2.5 py-1.5 rounded cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={paymentOpts.includes(opt)}
+                        onChange={e => setPaymentOpts(prev => e.target.checked ? Array.from(new Set([...prev, opt])) : prev.filter(p => p !== opt))}
+                      />
+                      {opt.replace('_', ' ')}
+                    </label>
+                  ))}
+                </div>
+              </div>
             </div>
             <div className="flex gap-3">
               <a href={`tel:${selectedRequest.reseller?.user?.phone}`} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#f8fafc] border border-[#e2e8f0] text-[#475569] rounded-[8px] no-underline font-semibold text-sm">
                 <Phone size={16} /> Call Reseller
               </a>
               <Button onClick={() => handleRespond(selectedRequest._id, 'APPROVED')} className="flex-1">Confirm Partnership</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {modalType === 'EDIT_PAYMENTS' && selectedRequest && (
+        <Modal isOpen onClose={() => setModalType(null)} title={`Edit Payment Options — ${selectedRequest.reseller?.storeName}`}>
+          <div className="p-4">
+            <p className="text-xs text-[#64748b] mb-4">
+              Choose which payment options <strong>{selectedRequest.reseller?.storeName}</strong> can use across all procurement orders with you.
+            </p>
+            <div className="flex flex-wrap gap-3 mb-6">
+              {(['PREPAID', 'COD', 'ON_CREDIT'] as const).map(opt => (
+                <label key={opt} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e293b] bg-[#f8fafc] border border-[#e2e8f0] px-3 py-2 rounded-lg cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={paymentOpts.includes(opt)}
+                    onChange={e => setPaymentOpts(prev => e.target.checked ? Array.from(new Set([...prev, opt])) : prev.filter(p => p !== opt))}
+                  />
+                  {opt.replace('_', ' ')}
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" onClick={() => setModalType(null)} disabled={savingPayments}>Cancel</Button>
+              <Button onClick={handleSavePaymentOptions} loading={savingPayments}>Save Payment Options</Button>
             </div>
           </div>
         </Modal>

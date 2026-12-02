@@ -94,8 +94,8 @@ const AdminPlatformSettings: React.FC = () => {
     const err = validatePhone(form.contactPhone);
     if (err) { setPhoneError(err); return; }
     const resellerComm = Number(form.defaultResellerCommissionPercent);
-    if (!Number.isFinite(resellerComm) || resellerComm < 2 || resellerComm > 100) {
-      toast.error('Default Dukaandar retail commission must be between 2% and 100%');
+    if (!Number.isFinite(resellerComm) || resellerComm < 1 || resellerComm > 100) {
+      toast.error('Default Dukaandar retail commission must be between 1% and 100%');
       return;
     }
     mutation.mutate();
@@ -233,13 +233,13 @@ const AdminPlatformSettings: React.FC = () => {
               <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded border border-amber-200">
                 Dukaandar Retail Commission
               </span>
-              <span className="text-[11px] font-semibold text-amber-700">Minimum 2%</span>
+              <span className="text-[11px] font-semibold text-amber-700">Minimum 1%</span>
             </div>
             <label className={labelCls}>Default Retail Commission % (Fallback)</label>
             <input
               type="number"
               step="0.1"
-              min={2}
+              min={1}
               max={100}
               value={form.defaultResellerCommissionPercent}
               onChange={e => setForm(p => ({ ...p, defaultResellerCommissionPercent: e.target.value }))}

@@ -308,16 +308,16 @@ const CategoryManagement: React.FC = () => {
             </label>
             <input type="text" value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="e.g. Electronics" required className={inputCls} />
             <label className="text-xs font-bold uppercase text-[#94a3b8] tracking-wider mt-2">
-              Retail Commission % (Min 2%, Optional)
+              Retail Commission % (Min 1%, Optional)
             </label>
             <input
               type="number"
-              min={2}
+              min={1}
               max={100}
               step="0.1"
               value={newResellerCommission}
               onChange={e => setNewResellerCommission(e.target.value)}
-              placeholder="Leave blank for Platform Default (2%+)"
+              placeholder="Leave blank for Platform Default (1%+)"
               className={inputCls}
             />
           </div>
@@ -392,7 +392,7 @@ const CategoryManagement: React.FC = () => {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#f1f5f9] text-[#64748b]">
-                            Default (2%+)
+                            Default (1%+)
                           </span>
                         )}
                         <button
@@ -500,20 +500,20 @@ const CategoryManagement: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-[#64748b] mb-4 m-0">
-              Set the category-wise Dukaandar retail commission (minimum <strong>2%</strong>). Leave blank to use the Platform Settings default.
+              Set the category-wise Dukaandar retail commission (minimum <strong>1%</strong>). Leave blank to use the Platform Settings default.
             </p>
             <label className="block text-xs font-bold uppercase text-[#94a3b8] tracking-wider mb-1.5">
               Commission Rate (%)
             </label>
             <input
               type="number"
-              min={2}
+              min={1}
               max={100}
               step="0.1"
               autoFocus
               value={commModal.value}
               onChange={e => setCommModal(prev => prev ? { ...prev, value: e.target.value } : null)}
-              placeholder="e.g. 5 (min 2%)"
+              placeholder="e.g. 5 (min 1%)"
               className={inputCls + " mb-4"}
             />
             <div className="flex items-center justify-between gap-2">
@@ -547,8 +547,8 @@ const CategoryManagement: React.FC = () => {
                   onClick={async () => {
                     const raw = commModal.value.trim();
                     const parsed = raw === '' ? null : Number(raw);
-                    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 2 || parsed > 100)) {
-                      toast.error('Retail commission must be between 2% and 100%');
+                    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 1 || parsed > 100)) {
+                      toast.error('Retail commission must be between 1% and 100%');
                       return;
                     }
                     setSavingComm(true);
