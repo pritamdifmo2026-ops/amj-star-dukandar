@@ -350,10 +350,24 @@ const adminService = {
     defaultPartnerBuyerCommissionPercent?: number;
     defaultResellerCommissionPercent?: number;
     allowedResellerSupplierTiers?: ('VERIFIED' | 'GAMMA' | 'BETA')[];
+    tds194OEnabled?: boolean;
+    tds194ORatePercent?: number;
+    tds194ONoPanRatePercent?: number;
     planPrices?: { VERIFIED?: number; GAMMA?: number; BETA?: number; PARTNER?: number; RESELLER?: number };
   }) => {
     const response = await api.put('/admin/platform-settings', data);
     return response.data.settings;
+  },
+
+  getTds194OReport: async (params: {
+    partyType?: string;
+    financialYear?: string;
+    quarter?: string;
+    status?: string;
+    search?: string;
+  } = {}) => {
+    const response = await api.get('/admin/tds-report', { params });
+    return response.data;
   },
 
   getWithdrawals: async (opts: { status?: string; date?: string; amount?: string; limit?: number; skip?: number } = {}) => {

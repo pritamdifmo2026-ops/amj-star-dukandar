@@ -36,7 +36,10 @@ const AdminPlatformSettings: React.FC = () => {
     defaultPartnerSellerCommissionPercent: '15',
     defaultPartnerBuyerCommissionPercent: '10',
     defaultResellerCommissionPercent: '2',
+    tds194ORatePercent: '0.1',
+    tds194ONoPanRatePercent: '5',
   });
+  const [tds194OEnabled, setTds194OEnabled] = useState(true);
   const [allowedResellerTiers, setAllowedResellerTiers] = useState<string[]>(['GAMMA', 'BETA']);
   const [socialForm, setSocialForm] = useState({ facebook: '', twitter: '', linkedin: '', instagram: '' });
   const [phoneError, setPhoneError] = useState('');
@@ -55,7 +58,10 @@ const AdminPlatformSettings: React.FC = () => {
         defaultPartnerSellerCommissionPercent: String(settings.defaultPartnerSellerCommissionPercent ?? 15),
         defaultPartnerBuyerCommissionPercent: String(settings.defaultPartnerBuyerCommissionPercent ?? 10),
         defaultResellerCommissionPercent: String(settings.defaultResellerCommissionPercent ?? 2),
+        tds194ORatePercent: String(settings.tds194ORatePercent ?? 0.1),
+        tds194ONoPanRatePercent: String(settings.tds194ONoPanRatePercent ?? 5),
       });
+      setTds194OEnabled(settings.tds194OEnabled !== false);
       setAllowedResellerTiers(
         Array.isArray(settings.allowedResellerSupplierTiers) && settings.allowedResellerSupplierTiers.length > 0
           ? settings.allowedResellerSupplierTiers
@@ -112,6 +118,9 @@ const AdminPlatformSettings: React.FC = () => {
       defaultPartnerBuyerCommissionPercent: Number(form.defaultPartnerBuyerCommissionPercent),
       defaultResellerCommissionPercent: Number(form.defaultResellerCommissionPercent),
       allowedResellerSupplierTiers: allowedResellerTiers as ('VERIFIED' | 'GAMMA' | 'BETA')[],
+      tds194OEnabled,
+      tds194ORatePercent: Number(form.tds194ORatePercent),
+      tds194ONoPanRatePercent: Number(form.tds194ONoPanRatePercent),
       socialMedia: socialForm,
     } as any),
     onSuccess: () => {
@@ -275,6 +284,48 @@ const AdminPlatformSettings: React.FC = () => {
                 Only suppliers on checked plans can opt products into Dukaandar resale.
               </p>
             </div>
+          </div>
+
+          {/* Section 393(1) / 194-O TDS Rules */}
+          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
+                Section 393(1) / 194-O TDS
+              </span>
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f172a] cursor-pointer">
+                <input type="checkbox" checked={tds194OEnabled} onChange={(e) => setTds194OEnabled(e.target.checked)} />
+                Enabled
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>PAN-Verified TDS %</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min={0}
+                  max={10}
+                  value={form.tds194ORatePercent}
+                  onChange={(e) => setForm((p) => ({ ...p, tds194ORatePercent: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>No-PAN TDS % (206AA)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min={0}
+                  max={20}
+                  value={form.tds194ONoPanRatePercent}
+                  onChange={(e) => setForm((p) => ({ ...p, tds194ONoPanRatePercent: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-[#64748b] mt-1.5 m-0 leading-relaxed">
+              Frozen alongside commission on Buyer→Seller, Reseller→Supplier (Leg 1), and Buyer→Reseller (Leg 2) orders.
+            </p>
           </div>
 
           <div>

@@ -25,6 +25,7 @@ import AdminPlatformSettings from '../components/AdminPlatformSettings';
 import AdminLatestUpdate from '../components/AdminLatestUpdate';
 import AdminWithdrawals from '../components/AdminWithdrawals';
 import AdminEarnings from '../components/AdminEarnings';
+import AdminTdsReport from '../components/AdminTdsReport';
 import AdminHelpRequests from '../components/AdminHelpRequests';
 import AdminPerformance from '../components/AdminPerformance';
 import AdminSalesOnboardSupplier from '../components/AdminSalesOnboardSupplier';
@@ -193,6 +194,7 @@ const AdminDashboard: React.FC = () => {
     { id: 'requirement-management', label: 'Requirements', icon: FileText },
     { id: 'unmatched-deals', label: 'Unmatured Deals', icon: HeartCrack, badge: unmatchedCounts?.total || undefined },
     { id: 'earnings', label: 'AMJ Earnings', icon: TrendingUp },
+    { id: 'tds-report', label: 'TDS Filing (194-O)', icon: FileText },
     { id: 'performance', label: 'Performance', icon: BarChart3 },
     { id: 'disputes', label: 'Disputes', icon: AlertTriangle },
     { id: 'withdrawals', label: 'Withdrawals', icon: Wallet },
@@ -235,7 +237,7 @@ const AdminDashboard: React.FC = () => {
     if (item.id === 'help-requests') return hasPermission('enquiry_management');
     if (item.id === 'requirement-management') return hasPermission('requirement_management');
     if (item.id === 'unmatched-deals') return hasPermission('unmatched_deals') || hasPermission('requirement_management');
-    if (item.id === 'earnings') return hasPermission('earnings');
+    if (item.id === 'earnings' || item.id === 'tds-report') return hasPermission('earnings');
     if (item.id === 'performance') return hasPermission('performance');
     if (item.id === 'disputes') return hasPermission('disputes');
     if (item.id === 'withdrawals') return hasPermission('withdrawals');
@@ -409,6 +411,7 @@ const AdminDashboard: React.FC = () => {
             {activeTab === 'banners' && <BannerManagement />}
             
             {activeTab === 'earnings' && <AdminEarnings />}
+            {activeTab === 'tds-report' && <AdminTdsReport />}
             {activeTab === 'performance' && <AdminPerformance />}
             {activeTab === 'disputes' && <AdminDisputes />}
             {activeTab === 'enquiry' && <EnquiryManagement />}
