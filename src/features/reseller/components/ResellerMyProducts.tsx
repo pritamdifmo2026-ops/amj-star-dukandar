@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Package, Building, Tag, CheckCircle, Clock, XCircle, AlertCircle, Eye, EyeOff, Edit3, BarChart2, ChevronRight, X, TrendingUp, ShoppingCart, Percent, DollarSign, Info, Sparkles } from 'lucide-react';
+import { Package, Building, Tag, CheckCircle, Clock, XCircle, AlertCircle, Eye, EyeOff, BarChart2, ChevronRight, X, TrendingUp, ShoppingCart, Percent, DollarSign, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Button from '@/shared/components/ui/Button';
 import resellerService from '../services/reseller.service';
 
 interface ProductRequest {
   _id: string; status: 'APPROVED' | 'PENDING' | 'REJECTED'; rejectionReason?: string;
-  product?: { _id: string; name: string; basePrice: number; images?: string[]; description?: string; moq?: number; category?: string; };
+  product?: {
+    _id: string; name: string; basePrice: number; images?: string[]; description?: string;
+    moq?: number; category?: string; unit?: string;
+    resellerMoq?: number; resellerMaxPrice?: number;
+    resellerPriceTiers?: { minQty: number; maxQty?: number; pricePerUnit: number }[];
+    resellerPaymentOptions?: string[];
+  };
   supplier?: { businessName: string; };
-  customTitle?: string; customDescription?: string; highlights?: string[];
   sellingPrice?: number; visible?: boolean; views?: number; orders?: number;
 }
 
-const inputCls = "w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2.5 text-sm text-[#1e293b] bg-[#f8fafc] outline-none focus:border-primary";
 const tabBtnCls = (active: boolean) => `px-5 py-2.5 text-sm font-bold border-b-2 cursor-pointer transition-all flex items-center gap-2 ${active ? 'border-primary text-primary' : 'border-transparent text-[#64748b] hover:text-[#1e293b]'}`;
 
 const ResellerMyProducts: React.FC = () => {
@@ -20,12 +24,9 @@ const ResellerMyProducts: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'approved' | 'pending'>('approved');
   const [drawerProduct, setDrawerProduct] = useState<ProductRequest | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'pricing' | 'customize' | 'info' | 'performance'>('pricing');
+  const [drawerTab, setDrawerTab] = useState<'pricing' | 'info' | 'performance'>('pricing');
   const [editSellingPrice, setEditSellingPrice] = useState('');
   const [editMarginPct, setEditMarginPct] = useState('');
-  const [editTitle, setEditTitle] = useState('');
-  const [editDesc, setEditDesc] = useState('');
-  const [editHighlights, setEditHighlights] = useState('');
   const [saving, setSaving] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -38,9 +39,6 @@ const ResellerMyProducts: React.FC = () => {
       setEditSellingPrice(String(selling));
       const margin = base > 0 ? (Math.round((((selling - base) / base) * 100) * 100) / 100) : 0;
       setEditMarginPct(String(margin));
-      setEditTitle(drawerProduct.customTitle || drawerProduct.product?.name || '');
-      setEditDesc(drawerProduct.customDescription || drawerProduct.product?.description || '');
-      setEditHighlights((drawerProduct.highlights || []).join('\n'));
     }
   }, [drawerProduct]);
 
@@ -70,13 +68,18 @@ const ResellerMyProducts: React.FC = () => {
   const closeDrawer = () => setDrawerProduct(null);
 
   const getBasePrice = () => drawerProduct?.product?.basePrice || 0;
+  const getMaxAllowedPrice = () => {
+    const base = getBasePrice();
+    const cap = drawerProduct?.product?.resellerMaxPrice;
+    return cap && cap > 0 ? cap : Math.round((base * 1.5) * 100) / 100;
+  };
   const getSellingPrice = () => parseFloat(editSellingPrice) || getBasePrice();
   const getMargin = () => getSellingPrice() - getBasePrice();
   const getMarginPct = () => getBasePrice() > 0 ? ((getMargin() / getBasePrice()) * 100).toFixed(1) : '0';
 
   const onSellingPriceChange = (v: string) => {
     const base = getBasePrice();
-    const maxAllowed = (Math.round((base * 1.5) * 100) / 100);
+    const maxAllowed = getMaxAllowedPrice();
     let sp = parseFloat(v);
     
     if (!v || isNaN(sp)) {
@@ -88,13 +91,13 @@ const ResellerMyProducts: React.FC = () => {
     if (sp > maxAllowed) {
       sp = maxAllowed;
       setEditSellingPrice(String(maxAllowed));
-      toast.error(`Maximum allowed selling price is ₹${maxAllowed} (50% margin cap)`);
+      toast.error(`Maximum allowed selling price is ₹${maxAllowed}`);
     } else {
       setEditSellingPrice(v);
     }
 
     if (base > 0) {
-      const marginPct = Math.min(50, Math.max(0, (Math.round((((sp - base) / base) * 100) * 100) / 100)));
+      const marginPct = Math.max(0, Math.round((((sp - base) / base) * 100) * 100) / 100);
       setEditMarginPct(String(marginPct));
     }
   };
@@ -102,6 +105,7 @@ const ResellerMyProducts: React.FC = () => {
   const onMarginPctChange = (v: string) => {
     let pct = parseFloat(v);
     const base = getBasePrice();
+    const maxAllowed = getMaxAllowedPrice();
 
     if (!v || isNaN(pct)) {
       setEditMarginPct(v);
@@ -109,36 +113,35 @@ const ResellerMyProducts: React.FC = () => {
       return;
     }
 
-    if (pct > 50) {
-      pct = 50;
-      setEditMarginPct('50');
-      toast.error('Maximum profit margin allowed is 50%');
-    } else {
-      setEditMarginPct(v);
+    const calculated = Math.round((base * (1 + Math.max(0, pct) / 100)) * 100) / 100;
+    if (calculated > maxAllowed) {
+      setEditSellingPrice(String(maxAllowed));
+      const maxPct = base > 0 ? Math.round((((maxAllowed - base) / base) * 100) * 100) / 100 : 0;
+      setEditMarginPct(String(maxPct));
+      toast.error(`Maximum allowed selling price is ₹${maxAllowed}`);
+      return;
     }
-
-    const calculatedPrice = (Math.round((base * (1 + Math.max(0, pct) / 100)) * 100) / 100);
-    setEditSellingPrice(String(calculatedPrice));
+    setEditMarginPct(v);
+    setEditSellingPrice(String(calculated));
   };
 
   const saveDrawer = async () => {
     if (!drawerProduct) return;
     const sp = parseFloat(editSellingPrice);
     const base = getBasePrice();
-    const maxAllowed = (Math.round((base * 1.5) * 100) / 100);
+    const maxAllowed = getMaxAllowedPrice();
 
     if (isNaN(sp) || sp < base) {
       toast.error(`Selling price cannot be lower than supplier base price (₹${base})`);
       return;
     }
     if (sp > maxAllowed) {
-      toast.error(`Selling price cannot exceed 50% margin cap (Max allowed: ₹${maxAllowed})`);
+      toast.error(`Selling price cannot exceed maximum allowed price (₹${maxAllowed})`);
       return;
     }
 
     setSaving(true);
-    const highlights = editHighlights.split('\n').filter(h => h.trim());
-    const patch: Partial<ProductRequest> = { sellingPrice: sp, customTitle: editTitle, customDescription: editDesc, highlights };
+    const patch: Partial<ProductRequest> = { sellingPrice: sp };
     try {
       await resellerService.updateProductCustomization(drawerProduct._id, patch);
       updateLocal(drawerProduct._id, patch);
@@ -197,7 +200,7 @@ const ResellerMyProducts: React.FC = () => {
               <div key={req._id} className={`bg-white rounded-[12px] border overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)] flex flex-col transition-all ${!req.visible ? 'opacity-60 border-[#e2e8f0]' : 'border-[#eef2f6] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]'}`}>
                 <div className="relative">
                   {req.product?.images?.[0] ? (
-                    <img src={req.product.images[0]} alt={req.customTitle || req.product.name} className="w-full h-44 object-cover" />
+                    <img src={req.product.images[0]} alt={req.product.name} className="w-full h-44 object-cover" />
                   ) : (
                     <div className="w-full h-44 bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8]"><Package size={40} /></div>
                   )}
@@ -205,7 +208,7 @@ const ResellerMyProducts: React.FC = () => {
                   {!req.visible && <div className="absolute inset-0 bg-[rgba(0,0,0,0.4)] flex items-center justify-center text-white font-bold text-sm gap-2"><EyeOff size={18} /> Hidden</div>}
                 </div>
                 <div className="p-4 flex flex-col gap-3 flex-1">
-                  <h3 className="text-sm font-bold text-[#0f172a] m-0 line-clamp-2">{req.customTitle || req.product?.name}</h3>
+                  <h3 className="text-sm font-bold text-[#0f172a] m-0 line-clamp-2">{req.product?.name}</h3>
                   <div className="flex items-center gap-2">
                     <div className="flex flex-col items-center"><span className="text-[10px] text-[#94a3b8]">Supplier</span><span className="text-xs font-bold">₹{base}</span></div>
                     <ChevronRight size={12} className="text-[#94a3b8]" />
@@ -224,8 +227,8 @@ const ResellerMyProducts: React.FC = () => {
                     <button className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-xs font-semibold border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] cursor-pointer hover:border-primary hover:text-primary" onClick={() => openDrawer(req, 'pricing')}>
                       <Tag size={12} /> Pricing
                     </button>
-                    <button className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-xs font-semibold border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] cursor-pointer hover:border-primary hover:text-primary" onClick={() => openDrawer(req, 'customize')}>
-                      <Edit3 size={12} /> Customize
+                    <button className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-xs font-semibold border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] cursor-pointer hover:border-primary hover:text-primary" onClick={() => openDrawer(req, 'info')}>
+                      <Info size={12} /> Details
                     </button>
                     <button className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-xs font-semibold border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] cursor-pointer hover:border-primary hover:text-primary" onClick={() => openDrawer(req, 'performance')}>
                       <BarChart2 size={12} /> Stats
@@ -286,17 +289,16 @@ const ResellerMyProducts: React.FC = () => {
           <div ref={drawerRef} className="fixed top-0 right-0 h-full w-[400px] max-sm:w-full bg-white shadow-[-8px_0_32px_rgba(0,0,0,0.12)] z-50 flex flex-col overflow-hidden">
             <div className="flex items-start justify-between p-5 border-b border-[#eef2f6]">
               <div>
-                <h3 className="text-base font-bold text-[#0f172a] m-0">{drawerProduct.customTitle || drawerProduct.product?.name}</h3>
+                <h3 className="text-base font-bold text-[#0f172a] m-0">{drawerProduct.product?.name}</h3>
                 <p className="text-xs text-[#64748b] m-0 mt-0.5">{drawerProduct.supplier?.businessName}</p>
               </div>
               <button className="w-8 h-8 flex items-center justify-center rounded-full bg-[#f1f5f9] text-[#475569] border-none cursor-pointer hover:bg-[#e2e8f0]" onClick={closeDrawer}><X size={18} /></button>
             </div>
 
             <div className="flex border-b border-[#eef2f6]">
-              {(['pricing', 'customize', 'info', 'performance'] as const).map(t => (
+              {(['pricing', 'info', 'performance'] as const).map(t => (
                 <button key={t} className={`flex-1 flex items-center justify-center gap-1 py-2.5 text-xs font-bold border-b-2 cursor-pointer transition-all ${drawerTab === t ? 'border-primary text-primary' : 'border-transparent text-[#64748b] hover:text-[#1e293b]'}`} onClick={() => setDrawerTab(t)}>
                   {t === 'pricing' && <><DollarSign size={13} /> Pricing</>}
-                  {t === 'customize' && <><Sparkles size={13} /> Customize</>}
                   {t === 'info' && <><Info size={13} /> Info</>}
                   {t === 'performance' && <><BarChart2 size={13} /> Stats</>}
                 </button>
@@ -324,9 +326,9 @@ const ResellerMyProducts: React.FC = () => {
                       <label className="text-xs font-bold text-[#475569]">Set Selling Price (₹)</label>
                       <div className="flex items-center border border-[#e2e8f0] rounded-[8px] overflow-hidden bg-[#f8fafc] focus-within:border-primary">
                         <span className="px-3 py-2.5 text-sm text-[#94a3b8] border-r border-[#e2e8f0]">₹</span>
-                        <input className="flex-1 border-none outline-none px-3 py-2.5 text-sm bg-transparent font-medium" type="number" value={editSellingPrice} onChange={e => onSellingPriceChange(e.target.value)} min={getBasePrice()} max={(Math.round((getBasePrice() * 1.5) * 100) / 100)} placeholder={`e.g. ${(Math.round((getBasePrice() * 1.15) * 100) / 100)}`} />
+                        <input className="flex-1 border-none outline-none px-3 py-2.5 text-sm bg-transparent font-medium" type="number" value={editSellingPrice} onChange={e => onSellingPriceChange(e.target.value)} min={getBasePrice()} max={getMaxAllowedPrice()} placeholder={`e.g. ${Math.min(getMaxAllowedPrice(), Math.round((getBasePrice() * 1.15) * 100) / 100)}`} />
                       </div>
-                      <small className="text-xs text-[#94a3b8]">Range: ₹{getBasePrice()} – ₹{(Math.round((getBasePrice() * 1.5) * 100) / 100)} (Max 50% margin allowed)</small>
+                      <small className="text-xs text-[#94a3b8]">Range: ₹{getBasePrice()} – ₹{getMaxAllowedPrice()}</small>
                     </div>
                     <div className="text-center text-xs font-bold text-[#94a3b8]">— OR —</div>
                     <div className="flex flex-col gap-1.5">
@@ -345,25 +347,6 @@ const ResellerMyProducts: React.FC = () => {
                     <div className="flex justify-between font-bold pt-2 border-t border-[#e2e8f0] text-[#059669]">
                       <span>Your Margin</span><span>+₹{getMargin().toFixed(0)} ({getMarginPct()}%)</span>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {drawerTab === 'customize' && (
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-[#475569]">Product Title <span className="text-[#94a3b8] font-normal">(optional override)</span></label>
-                    <input className={inputCls} type="text" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder={drawerProduct.product?.name} />
-                    <small className="text-xs text-[#94a3b8]">Change how this product appears in your storefront</small>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-[#475569]">Description Tweak <span className="text-[#94a3b8] font-normal">(optional)</span></label>
-                    <textarea className={`${inputCls} resize-none`} value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={4} placeholder="Describe this product for your customers..." />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-[#475569]">Highlight Points <span className="text-[#94a3b8] font-normal">(one per line)</span></label>
-                    <textarea className={`${inputCls} resize-none`} value={editHighlights} onChange={e => setEditHighlights(e.target.value)} rows={4} placeholder={"Premium quality fabric\nWash-resistant dye\nBulk discount available"} />
-                    <small className="text-xs text-[#94a3b8]">These appear as bullet points on your product listing.</small>
                   </div>
                 </div>
               )}
@@ -412,7 +395,7 @@ const ResellerMyProducts: React.FC = () => {
               )}
             </div>
 
-            {(drawerTab === 'pricing' || drawerTab === 'customize') && (
+            {drawerTab === 'pricing' && (
               <div className="flex gap-3 p-4 border-t border-[#eef2f6]">
                 <button className="flex-1 px-4 py-2.5 bg-white border border-[#e2e8f0] text-[#475569] font-semibold text-sm rounded-[8px] cursor-pointer hover:bg-[#f8fafc]" onClick={closeDrawer}>Cancel</button>
                 <Button onClick={saveDrawer} loading={saving} className="flex-1">Save Changes</Button>

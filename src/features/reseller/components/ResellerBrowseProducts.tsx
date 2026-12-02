@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Package, MapPin, Phone, ExternalLink, CheckCircle, Shield } from 'lucide-react';
+import { Search, Package, CheckCircle, Shield, MapPin, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Button from '@/shared/components/ui/Button';
 import apiClient from '@/api/client';
@@ -26,10 +26,10 @@ const ResellerBrowseProducts: React.FC = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await apiClient.get('/products');
-      setProducts(response.data.products);
+      const response = await apiClient.get('/partnership/catalog');
+      setProducts(response.data.products || []);
     } catch (err) {
-      console.error('Failed to fetch public products', err);
+      console.error('Failed to fetch resellable catalog', err);
     } finally {
       setLoading(false);
     }
@@ -185,8 +185,11 @@ const ResellerBrowseProducts: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5 mb-3 text-xs">
-                    <div className="flex justify-between"><span className="text-[#94a3b8]">Price</span><span className="font-bold text-primary">₹{product.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small className="text-[#94a3b8]">/ {product.unit}</small></span></div>
-                    <div className="flex justify-between"><span className="text-[#94a3b8]">Min Order</span><span className="font-semibold">{product.moq} {product.unit}</span></div>
+                    <div className="flex justify-between"><span className="text-[#94a3b8]">Base Price</span><span className="font-bold text-primary">₹{product.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small className="text-[#94a3b8]">/ {product.unit}</small></span></div>
+                    <div className="flex justify-between"><span className="text-[#94a3b8]">Reseller MOQ</span><span className="font-semibold">{product.resellerMoq ?? product.moq ?? 1} {product.unit}</span></div>
+                    {product.resellerMaxPrice ? (
+                      <div className="flex justify-between"><span className="text-[#94a3b8]">Max Retail Price</span><span className="font-semibold">₹{product.resellerMaxPrice}</span></div>
+                    ) : null}
                     <div className="flex justify-between"><span className="text-[#94a3b8]">Supplier</span><span className="font-semibold">{supplier.businessName || 'Verified'}</span></div>
                   </div>
                   <div>
@@ -209,26 +212,35 @@ const ResellerBrowseProducts: React.FC = () => {
         <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Confirm Supplier Partnership">
           <div className="p-4 flex flex-col gap-4">
             <div className="bg-[#f8fafc] rounded-[8px] p-4">
-              <h4 className="text-sm font-bold text-[#0f172a] m-0 mb-2">Product Details</h4>
+              <h4 className="text-sm font-bold text-[#0f172a] m-0 mb-2">Product &amp; Pricing Details</h4>
               <p className="text-sm text-[#475569] m-0"><strong>{selectedProduct.name}</strong> — ₹{selectedProduct.basePrice}/{selectedProduct.unit}</p>
-              <p className="text-xs text-[#64748b] mt-1 m-0">Minimum Order Quantity: {selectedProduct.moq} {selectedProduct.unit}</p>
+              <p className="text-xs text-[#64748b] mt-1 m-0">
+                Reseller MOQ: {selectedProduct.resellerMoq ?? selectedProduct.moq ?? 1} {selectedProduct.unit}
+                {selectedProduct.resellerMaxPrice ? ` · Max Retail Cap: ₹${selectedProduct.resellerMaxPrice}` : ''}
+              </p>
+              {Array.isArray(selectedProduct.resellerPriceTiers) && selectedProduct.resellerPriceTiers.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-[#e2e8f0] text-xs text-[#475569] space-y-1">
+                  <span className="font-bold block">Quantity-Range Slabs:</span>
+                  {selectedProduct.resellerPriceTiers.map((t: any, idx: number) => (
+                    <div key={idx}>
+                      • {t.minQty}{t.maxQty ? `–${t.maxQty}` : '+'} {selectedProduct.unit}: <strong>₹{t.pricePerUnit}/{selectedProduct.unit}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="bg-[#f8fafc] rounded-[8px] p-4">
               <h4 className="text-sm font-bold text-[#0f172a] m-0 mb-2">Supplier Information</h4>
               <div className="grid grid-cols-2 gap-2 text-xs text-[#475569]">
                 <p className="m-0"><strong>Business:</strong> {selectedProduct.supplierId?.businessName || 'Verified Supplier'}</p>
-                <p className="m-0"><strong>Contact:</strong> {selectedProduct.supplierId?.userId?.name || 'Supplier Representative'}</p>
-                <p className="m-0"><strong>Phone:</strong> {selectedProduct.supplierId?.phone || 'Not provided'}</p>
-                <p className="m-0"><strong>Email:</strong> {selectedProduct.supplierId?.userId?.email || 'Not available'}</p>
+                <p className="m-0"><strong>Location:</strong> {[selectedProduct.supplierId?.city, selectedProduct.supplierId?.state].filter(Boolean).join(', ') || 'India'}</p>
               </div>
+              <p className="text-[11px] text-[#64748b] mt-2 m-0">
+                Requests go directly through AMJ Star — direct phone/email contact is disabled.
+              </p>
             </div>
             <div className="flex gap-3">
-              {selectedProduct.supplierId?.phone && (
-                <a href={`tel:${selectedProduct.supplierId.phone}`} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#f8fafc] border border-[#e2e8f0] text-[#475569] rounded-[8px] no-underline font-semibold text-sm hover:bg-[#f1f5f9]">
-                  <Phone size={16} /> Call Supplier
-                </a>
-              )}
-              <Button onClick={confirmRequest} className="flex-1">Send Request</Button>
+              <Button onClick={confirmRequest} className="flex-1">Send Partnership Request</Button>
             </div>
           </div>
         </Modal>
