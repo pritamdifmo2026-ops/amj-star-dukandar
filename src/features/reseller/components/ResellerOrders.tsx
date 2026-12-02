@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Search, Package, Truck, CheckCircle2, Clock, XCircle, FileText, X, Phone, Mail, IndianRupee } from 'lucide-react';
+import { ShoppingBag, Search, Package, Truck, CheckCircle2, Clock, XCircle, FileText, X, Phone, Mail, IndianRupee, ArrowRightLeft } from 'lucide-react';
+import toast from 'react-hot-toast';
 import apiClient from '@/api/client';
 import Button from '@/shared/components/ui/Button';
 import resellerService from '../services/reseller.service';
@@ -7,31 +8,41 @@ import resellerService from '../services/reseller.service';
 interface ResellerOrder {
   _id: string;
   orderNumber: string;
+  orderLeg?: 'STANDARD' | 'RESELLER_LEG2' | 'RESELLER_LEG1';
   buyerId?: { _id: string; name?: string; phone?: string; email?: string };
   supplierId?: { _id: string; name?: string; companyName?: string };
-  items: Array<{ name: string; quantity: number; price: number; unit?: string }>;
+  linkedLeg1OrderId?: { _id: string; orderNumber: string; status: string; totalAmount?: number; trackingId?: string; courierName?: string };
+  linkedLeg2OrderId?: { _id: string; orderNumber: string; status: string; totalAmount?: number };
+  items: Array<{ name: string; quantity: number; price: number; unit?: string; productId?: string }>;
   subtotal: number;
   shippingCost: number;
   totalAmount: number;
+  resellerCommissionPercent?: number;
+  resellerSelectedPaymentOption?: string;
+  platformFee?: number;
   status: string;
   paymentStatus?: string;
   poNumber?: string;
   poUrl?: string;
   trackingId?: string;
   courierName?: string;
+  snapshot?: Record<string, any>;
   createdAt: string;
   dispatchedAt?: string;
   completedAt?: string;
 }
 
 const STATUS_META: Record<string, { label: string; cls: string; icon: React.ReactNode }> = {
+  pending_approval:       { label: 'Awaiting Acceptance', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: <Clock size={13} /> },
   pending:                { label: 'Processing', cls: 'bg-blue-50 text-blue-700 border-blue-200', icon: <Clock size={13} /> },
+  processing:             { label: 'Processing', cls: 'bg-blue-50 text-blue-700 border-blue-200', icon: <Clock size={13} /> },
   paid:                   { label: 'Processing', cls: 'bg-blue-50 text-blue-700 border-blue-200', icon: <Clock size={13} /> },
   packed:                 { label: 'Packed', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: <Package size={13} /> },
+  shipped:                { label: 'Shipped', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: <Truck size={13} /> },
   dispatched:             { label: 'Shipped', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: <Truck size={13} /> },
   awaiting_confirmation:  { label: 'Delivered', cls: 'bg-teal-50 text-teal-700 border-teal-200', icon: <CheckCircle2 size={13} /> },
   completed:              { label: 'Completed', cls: 'bg-green-50 text-green-700 border-green-200', icon: <CheckCircle2 size={13} /> },
-  disputed:               { label: 'Disputed', cls: 'bg-red-50 text-red-700 border-red-200', icon: <XCircle size={13} /> },
+  disputed:               { label: 'Return Requested', cls: 'bg-red-50 text-red-700 border-red-200', icon: <XCircle size={13} /> },
   cancelled:              { label: 'Cancelled', cls: 'bg-gray-100 text-gray-600 border-gray-200', icon: <XCircle size={13} /> },
 };
 
@@ -45,11 +56,23 @@ const TIMELINE_LABELS: Record<string, string> = {
 
 const ResellerOrders: React.FC = () => {
   const [orders, setOrders] = useState<ResellerOrder[]>([]);
+  const [procurementOrders, setProcurementOrders] = useState<ResellerOrder[]>([]);
+  const [activeLegTab, setActiveLegTab] = useState<'leg2' | 'leg1'>('leg2');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selected, setSelected] = useState<ResellerOrder | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  // 1-Click Leg 1 Procurement Modal
+  const [procureTarget, setProcureTarget] = useState<ResellerOrder | null>(null);
+  const [procureQty, setProcureQty] = useState(1);
+  const [procurePayOpt, setProcurePayOpt] = useState('PREPAID');
+
+  // Ship modal state
+  const [shipCourier, setShipCourier] = useState('');
+  const [shipTracking, setShipTracking] = useState('');
 
   useEffect(() => { fetchOrders(); }, []);
 
@@ -58,8 +81,106 @@ const ResellerOrders: React.FC = () => {
     try {
       const data = await resellerService.getOrders();
       setOrders(data.orders || []);
+      setProcurementOrders(data.procurementOrders || []);
     } catch (err) { console.error('Failed to fetch reseller orders', err); }
     finally { setLoading(false); }
+  };
+
+  const handleAcceptLeg2 = async (order: ResellerOrder) => {
+    setActionLoading(true);
+    try {
+      const res = await resellerService.acceptLeg2Order(order._id);
+      toast.success(res.message || 'Order accepted & retail commission frozen');
+      await fetchOrders();
+      setSelected(res.order || null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not accept order');
+    } finally { setActionLoading(false); }
+  };
+
+  const handleRejectLeg2 = async (order: ResellerOrder) => {
+    setActionLoading(true);
+    try {
+      await resellerService.rejectLeg2Order(order._id);
+      toast.success('Order rejected');
+      await fetchOrders();
+      setSelected(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not reject order');
+    } finally { setActionLoading(false); }
+  };
+
+  const handleLeg2Status = async (order: ResellerOrder, status: 'packed' | 'shipped' | 'awaiting_confirmation') => {
+    setActionLoading(true);
+    try {
+      const res = await resellerService.updateLeg2OrderStatus(order._id, {
+        status,
+        ...(status === 'shipped' ? { courierName: shipCourier, trackingId: shipTracking } : {}),
+      });
+      toast.success(`Order marked as ${status.replace('_', ' ')}`);
+      await fetchOrders();
+      setSelected(res.order || null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to update status');
+    } finally { setActionLoading(false); }
+  };
+
+  const handleApproveReturn = async (order: ResellerOrder) => {
+    setActionLoading(true);
+    try {
+      const res = await resellerService.handleLeg2Return(order._id, { action: 'approve_return' });
+      toast.success(res.message || 'Return approved & commission unfrozen');
+      await fetchOrders();
+      setSelected(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to approve return');
+    } finally { setActionLoading(false); }
+  };
+
+  const openProcureModal = (order: ResellerOrder) => {
+    const moq = Number(order.snapshot?.resellerMoq || 1);
+    const orderedQty = Number(order.items?.[0]?.quantity || 1);
+    const opts: string[] = order.snapshot?.resellerPaymentOptions || [];
+    setProcureQty(Math.max(moq, orderedQty));
+    setProcurePayOpt(opts[0] || 'PREPAID');
+    setProcureTarget(order);
+  };
+
+  const submitProcurement = async () => {
+    if (!procureTarget) return;
+    const productId = procureTarget.snapshot?.productId || procureTarget.items?.[0]?.productId;
+    if (!productId) {
+      toast.error('Product reference missing for procurement');
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const res = await resellerService.procureLeg1Order({
+        productId: String(productId),
+        quantity: procureQty,
+        selectedPaymentOption: procurePayOpt,
+        leg2OrderId: procureTarget._id,
+      });
+      toast.success(res.message || 'Supplier procurement order placed (Ship-to-Reseller)');
+      setProcureTarget(null);
+      setSelected(null);
+      await fetchOrders();
+      setActiveLegTab('leg1');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to place procurement order');
+    } finally { setActionLoading(false); }
+  };
+
+  const confirmLeg1Delivery = async (order: ResellerOrder) => {
+    setActionLoading(true);
+    try {
+      await apiClient.patch(`/orders/${order._id}/confirm-delivery`, { condition: 'good' });
+      toast.success('Delivery confirmed & supplier commission released');
+      await fetchOrders();
+      setSelected(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Could not confirm delivery');
+    } finally { setActionLoading(false); }
   };
 
   const downloadInvoice = async (order: ResellerOrder) => {
@@ -80,11 +201,13 @@ const ResellerOrders: React.FC = () => {
     } finally { setDownloading(false); }
   };
 
-  const filtered = orders.filter(o => {
+  const activeList = activeLegTab === 'leg2' ? orders : procurementOrders;
+  const filtered = activeList.filter(o => {
     const term = searchTerm.toLowerCase();
     const matchesSearch = !term ||
       o.orderNumber?.toLowerCase().includes(term) ||
       o.buyerId?.name?.toLowerCase().includes(term) ||
+      o.supplierId?.companyName?.toLowerCase().includes(term) ||
       o.items?.some(i => i.name?.toLowerCase().includes(term));
     const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
     return matchesSearch && matchesStatus;
@@ -131,6 +254,24 @@ const ResellerOrders: React.FC = () => {
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
+      </div>
+
+      {/* 2-Leg Tabs */}
+      <div className="flex gap-2 border-b border-gray-200 pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveLegTab('leg2')}
+          className={`px-4 py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer transition-colors ${activeLegTab === 'leg2' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+        >
+          Customer Orders (Leg 2) · {orders.length}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveLegTab('leg1')}
+          className={`px-4 py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer transition-colors ${activeLegTab === 'leg1' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+        >
+          Supplier Procurement (Leg 1 · Ship-to-Reseller) · {procurementOrders.length}
+        </button>
       </div>
 
       {/* Summary cards */}
@@ -327,15 +468,140 @@ const ResellerOrders: React.FC = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
-                {(selected.poNumber || selected.poUrl) && (
-                  <Button onClick={() => downloadInvoice(selected)} disabled={downloading} className="flex items-center gap-2">
-                    <FileText size={16} /> {downloading ? 'Downloading...' : 'Download Invoice'}
-                  </Button>
+              <div className="flex flex-col gap-3 pt-2 border-t border-gray-100">
+                {selected.orderLeg === 'RESELLER_LEG2' && selected.status === 'pending_approval' && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => handleAcceptLeg2(selected)} disabled={actionLoading} className="flex-1">
+                      Accept &amp; Freeze Retail Commission
+                    </Button>
+                    <Button variant="outline" onClick={() => handleRejectLeg2(selected)} disabled={actionLoading}>
+                      Reject Order
+                    </Button>
+                  </div>
                 )}
+
+                {selected.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed', 'shipped'].includes(selected.status) && (
+                  <div className="flex flex-col gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-700">2-Leg Fulfillment Actions</span>
+                      {!selected.linkedLeg1OrderId ? (
+                        <button
+                          type="button"
+                          onClick={() => openProcureModal(selected)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
+                        >
+                          <ArrowRightLeft size={13} /> 1-Click Procure from Supplier
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                          Leg 1: {selected.linkedLeg1OrderId.orderNumber} ({selected.linkedLeg1OrderId.status})
+                        </span>
+                      )}
+                    </div>
+                    {selected.status === 'processing' && (
+                      <Button onClick={() => handleLeg2Status(selected, 'packed')} disabled={actionLoading} className="w-fit">
+                        Mark Packed
+                      </Button>
+                    )}
+                    {selected.status === 'packed' && (
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <input type="text" placeholder="Courier Name" value={shipCourier} onChange={e => setShipCourier(e.target.value)} className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs" />
+                        <input type="text" placeholder="Tracking ID" value={shipTracking} onChange={e => setShipTracking(e.target.value)} className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs" />
+                        <Button onClick={() => handleLeg2Status(selected, 'shipped')} disabled={actionLoading}>
+                          Mark Shipped
+                        </Button>
+                      </div>
+                    )}
+                    {selected.status === 'shipped' && (
+                      <Button onClick={() => handleLeg2Status(selected, 'awaiting_confirmation')} disabled={actionLoading} className="w-fit">
+                        Mark Delivered (Await Buyer Confirm)
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {selected.orderLeg === 'RESELLER_LEG2' && selected.status === 'disputed' && (
+                  <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-3">
+                    <span className="text-xs font-semibold text-red-700">Buyer requested a return on this order.</span>
+                    <Button onClick={() => handleApproveReturn(selected)} disabled={actionLoading}>
+                      Approve Return &amp; Unfreeze Commission
+                    </Button>
+                  </div>
+                )}
+
+                {selected.orderLeg === 'RESELLER_LEG1' && selected.status === 'awaiting_confirmation' && (
+                  <div className="flex items-center justify-between gap-3 bg-teal-50 border border-teal-200 rounded-xl p-3">
+                    <span className="text-xs font-semibold text-teal-800">Supplier marked this Ship-to-Reseller order as delivered.</span>
+                    <Button onClick={() => confirmLeg1Delivery(selected)} disabled={actionLoading}>
+                      Confirm Delivery (Release Supplier Fee)
+                    </Button>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3">
+                  <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
+                  {(selected.poNumber || selected.poUrl) && (
+                    <Button onClick={() => downloadInvoice(selected)} disabled={downloading} className="flex items-center gap-2">
+                      <FileText size={16} /> {downloading ? 'Downloading...' : 'Download Invoice'}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1-Click Leg 1 Procurement Modal */}
+      {procureTarget && (
+        <div className="fixed inset-0 bg-black/40 z-[60] flex items-center justify-center p-4" onClick={() => !actionLoading && setProcureTarget(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-extrabold text-gray-900 m-0">1-Click Supplier Procurement (Leg 1)</h3>
+              <button type="button" onClick={() => setProcureTarget(null)} className="bg-transparent border-none text-gray-400 cursor-pointer"><X size={18} /></button>
+            </div>
+            <p className="text-xs text-gray-600 mb-4 m-0">
+              Procure <strong>{procureTarget.items?.[0]?.name}</strong> from supplier with <strong>Ship-to-Reseller</strong> delivery. Supplier wallet commission is frozen independently.
+            </p>
+            {(() => {
+              const moq = Number(procureTarget.snapshot?.resellerMoq || 1);
+              const tiers: Array<{ minQty: number; maxQty?: number | null; pricePerUnit: number }> = procureTarget.snapshot?.resellerPriceTiers || [];
+              const matched = tiers.find(t => procureQty >= t.minQty && (t.maxQty == null || procureQty <= t.maxQty));
+              const unitPrice = matched ? matched.pricePerUnit : Number(procureTarget.snapshot?.basePrice || 0);
+              const payOpts: string[] = procureTarget.snapshot?.resellerPaymentOptions?.length
+                ? procureTarget.snapshot.resellerPaymentOptions
+                : ['PREPAID'];
+              return (
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-600 block mb-1">Quantity (MOQ: {moq})</label>
+                      <input type="number" min={moq} value={procureQty} onChange={e => setProcureQty(Math.max(moq, Number(e.target.value) || moq))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                    </div>
+                    <div className="bg-slate-50 rounded-lg px-3 py-2">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Slab Unit Price</span>
+                      <span className="text-sm font-extrabold text-slate-900">₹{unitPrice.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 block mb-1">Supplier Payment Option</label>
+                    <select value={procurePayOpt} onChange={e => setProcurePayOpt(e.target.value)} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
+                      {payOpts.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-800 flex justify-between">
+                    <span>Estimated Wholesale Total (excl. GST):</span>
+                    <strong>₹{(unitPrice * procureQty).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                  <div className="flex gap-2 justify-end mt-2">
+                    <Button variant="outline" onClick={() => setProcureTarget(null)} disabled={actionLoading}>Cancel</Button>
+                    <Button onClick={submitProcurement} disabled={actionLoading}>
+                      {actionLoading ? 'Placing...' : 'Place Procurement Order'}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

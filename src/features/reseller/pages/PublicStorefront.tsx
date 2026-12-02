@@ -187,6 +187,14 @@ const PublicStorefront: React.FC = () => {
   const [leadError, setLeadError] = useState('');
   const [leadSuccess, setLeadSuccess] = useState(false);
 
+  // Leg 2 Checkout modal state
+  const [orderProduct, setOrderProduct] = useState<StoreProduct | null>(null);
+  const [orderQty, setOrderQty] = useState(1);
+  const [orderAddr, setOrderAddr] = useState({ name: '', phone: '', address: '', city: '', state: '', pincode: '' });
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [orderSuccessNo, setOrderSuccessNo] = useState('');
+
   // Auth and Checkout State
 
   
@@ -230,6 +238,39 @@ const PublicStorefront: React.FC = () => {
     setLeadError('');
     setLeadSuccess(false);
     setShowLeadModal(true);
+  };
+
+  const openOrderModal = (product: StoreProduct) => {
+    setOrderProduct(product);
+    setOrderQty(1);
+    setOrderError('');
+    setOrderSuccessNo('');
+  };
+
+  const submitStoreOrder = async () => {
+    if (!orderProduct || !slug) return;
+    setOrderError('');
+    if (!orderAddr.name.trim() || !orderAddr.phone.trim() || !orderAddr.address.trim() || !orderAddr.city.trim()) {
+      setOrderError('Please fill in your name, phone, address, and city.');
+      return;
+    }
+    setOrderSubmitting(true);
+    try {
+      const res = await resellerService.createStoreOrder(slug, {
+        partnershipId: orderProduct.partnershipId,
+        quantity: Math.max(1, orderQty),
+        addressSnapshot: orderAddr,
+      });
+      setOrderSuccessNo(res?.orderNumber || res?.orderId || 'Placed');
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        setOrderError('Please login first to place an order.');
+      } else {
+        setOrderError(err?.response?.data?.message || 'Could not place order. Please try again.');
+      }
+    } finally {
+      setOrderSubmitting(false);
+    }
   };
 
   const submitLead = async () => {
@@ -450,12 +491,21 @@ const PublicStorefront: React.FC = () => {
                             MOQ: {product.moq || 1} {product.unit}
                           </span>
                         </div>
-                        <button
-                          onClick={() => openLeadModal(product)}
-                          className="w-full text-[11px] sm:text-xs font-bold py-1.5 sm:py-2 rounded-[8px] bg-[#fff7ed] text-[#e65c00] border border-[#fed7aa] hover:bg-[#e65c00] hover:text-white transition-all cursor-pointer"
-                        >
-                          For Bulk Purchase
-                        </button>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => openOrderModal(product)}
+                            className="flex-1 text-[11px] sm:text-xs font-bold py-1.5 sm:py-2 rounded-[8px] text-white border-none hover:opacity-90 transition-all cursor-pointer"
+                            style={{ backgroundColor: themeColor }}
+                          >
+                            Buy Now
+                          </button>
+                          <button
+                            onClick={() => openLeadModal(product)}
+                            className="flex-1 text-[11px] sm:text-xs font-bold py-1.5 sm:py-2 rounded-[8px] bg-[#fff7ed] text-[#e65c00] border border-[#fed7aa] hover:bg-[#e65c00] hover:text-white transition-all cursor-pointer"
+                          >
+                            Enquire
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -481,8 +531,9 @@ const PublicStorefront: React.FC = () => {
                       </div>
                       <div className="text-right shrink-0 flex flex-col items-end gap-2">
                         <p className="text-base font-extrabold m-0" style={{ color: themeColor }}>₹{(product.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                        <div className="flex items-center mt-1">
-                          <button onClick={() => openLeadModal(product)} className="text-[11px] font-bold bg-[#fff7ed] text-[#e65c00] border border-[#fed7aa] px-3 py-1.5 rounded-[6px] cursor-pointer hover:bg-[#e65c00] hover:text-white transition-all">For Bulk Purchase</button>
+                        <div className="flex items-center gap-2 mt-1">
+                          <button onClick={() => openOrderModal(product)} className="text-[11px] font-bold text-white border-none px-3 py-1.5 rounded-[6px] cursor-pointer hover:opacity-90 transition-all" style={{ backgroundColor: themeColor }}>Buy Now</button>
+                          <button onClick={() => openLeadModal(product)} className="text-[11px] font-bold bg-[#fff7ed] text-[#e65c00] border border-[#fed7aa] px-3 py-1.5 rounded-[6px] cursor-pointer hover:bg-[#e65c00] hover:text-white transition-all">Enquire</button>
                         </div>
                       </div>
                     </div>
@@ -695,6 +746,67 @@ const PublicStorefront: React.FC = () => {
           name={storeName} 
           onClose={() => setShowShareModal(false)} 
         />
+      )}
+
+      {/* Leg 2 Direct Checkout Modal */}
+      {orderProduct && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => !orderSubmitting && setOrderProduct(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div>
+                <h3 className="text-base font-extrabold text-gray-900 m-0">Order from {storeName}</h3>
+                <span className="text-xs text-gray-500">{orderProduct.name} · ₹{orderProduct.price.toLocaleString('en-IN')}/{orderProduct.unit || 'pc'}</span>
+              </div>
+              <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg border-none bg-transparent cursor-pointer" onClick={() => setOrderProduct(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            {orderSuccessNo ? (
+              <div className="p-8 text-center flex flex-col items-center gap-3">
+                <CheckCircle2 size={44} className="text-green-600" />
+                <h4 className="text-lg font-extrabold text-gray-900 m-0">Order Placed!</h4>
+                <p className="text-sm text-gray-600 m-0">Order <strong>{orderSuccessNo}</strong> has been sent to {storeName} for confirmation.</p>
+                <button onClick={() => setOrderProduct(null)} className="px-6 py-2 rounded-lg text-white font-bold cursor-pointer border-none mt-2" style={{ backgroundColor: themeColor }}>Done</button>
+              </div>
+            ) : (
+              <div className="p-6 flex flex-col gap-3 max-h-[75vh] overflow-y-auto">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 block mb-1">Quantity *</label>
+                    <input type="number" min={1} value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                  </div>
+                  <div className="bg-slate-50 rounded-lg px-3 py-2 flex flex-col justify-center">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Subtotal</span>
+                    <span className="text-sm font-extrabold text-slate-900">₹{(orderProduct.price * orderQty).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 block mb-1">Full Name *</label>
+                    <input type="text" value={orderAddr.name} onChange={e => setOrderAddr(a => ({ ...a, name: e.target.value }))} placeholder="Your name" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 block mb-1">Phone *</label>
+                    <input type="tel" value={orderAddr.phone} onChange={e => setOrderAddr(a => ({ ...a, phone: e.target.value }))} placeholder="10-digit mobile" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-gray-600 block mb-1">Delivery Address *</label>
+                  <input type="text" value={orderAddr.address} onChange={e => setOrderAddr(a => ({ ...a, address: e.target.value }))} placeholder="House / Street / Landmark" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input type="text" value={orderAddr.city} onChange={e => setOrderAddr(a => ({ ...a, city: e.target.value }))} placeholder="City *" className="px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                  <input type="text" value={orderAddr.state} onChange={e => setOrderAddr(a => ({ ...a, state: e.target.value }))} placeholder="State" className="px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                  <input type="text" value={orderAddr.pincode} onChange={e => setOrderAddr(a => ({ ...a, pincode: e.target.value }))} placeholder="Pincode" className="px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                </div>
+                {orderError && <div className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{orderError}</div>}
+                <button onClick={submitStoreOrder} disabled={orderSubmitting} className="w-full flex items-center justify-center gap-2 text-white py-2.5 rounded-lg font-bold cursor-pointer border-none disabled:opacity-70 mt-1" style={{ backgroundColor: themeColor }}>
+                  {orderSubmitting ? 'Placing Order...' : 'Place Order'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

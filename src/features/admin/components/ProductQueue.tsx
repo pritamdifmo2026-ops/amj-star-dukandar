@@ -5,10 +5,6 @@ import {
 } from 'lucide-react';
 import Button from '@/shared/components/ui/Button';
 import Modal from '@/shared/components/ui/Modal';
-import { ResaleSettingsSection, type ResaleConfigValue } from '@/features/product/components/ResaleSettingsSection';
-import adminService from '../services/admin.service';
-import toast from 'react-hot-toast';
-import { useQueryClient } from '@tanstack/react-query';
 import Pagination from '@/shared/components/ui/Pagination';
 import type { AdminProduct } from '../types/admin.types';
 import { useAppSelector } from '@/store/hooks';
@@ -63,30 +59,6 @@ const ProductDetailView: React.FC<{
   const [loading, setLoading] = useState(false);
 
   const isPending = product.status === 'PENDING' || !product.status;
-  const queryClient = useQueryClient();
-  const [resaleSaving, setResaleSaving] = useState(false);
-  const [resaleConfig, setResaleConfig] = useState<ResaleConfigValue>({
-    allowResale: Boolean(product.allowResale),
-    resellerMoq: product.resellerMoq ?? 1,
-    resellerMaxPrice: product.resellerMaxPrice,
-    resellerPriceTiers: product.resellerPriceTiers || [],
-    resellerPaymentOptions: product.resellerPaymentOptions || ['PREPAID', 'COD'],
-  });
-
-  const handleSaveResale = async () => {
-    const pid = product.id || product._id;
-    if (!pid) return;
-    setResaleSaving(true);
-    try {
-      await adminService.updateProductResale(pid, resaleConfig);
-      toast.success('Reseller settings updated');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to update reseller settings');
-    } finally {
-      setResaleSaving(false);
-    }
-  };
 
   useEffect(() => {
     setReasonError('');
@@ -306,20 +278,6 @@ const ProductDetailView: React.FC<{
               </div>
             </div>
           )}
-          {/* Admin Editable Dukaandar Reseller Settings */}
-          <div className="flex flex-col gap-3">
-            <ResaleSettingsSection
-              value={resaleConfig}
-              onChange={(patch) => setResaleConfig((prev) => ({ ...prev, ...patch }))}
-              canEnableResale
-              isAdmin
-            />
-            <div className="flex justify-end">
-              <Button onClick={handleSaveResale} loading={resaleSaving}>
-                Save Reseller Settings
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
 

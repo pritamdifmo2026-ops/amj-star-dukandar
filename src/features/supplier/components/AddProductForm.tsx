@@ -8,6 +8,7 @@ import uploadService from '@/features/product/services/upload.service';
 import ImageCropper from '@/features/product/components/ImageCropper';
 import { ResaleSettingsSection } from '@/features/product/components/ResaleSettingsSection';
 import { useAppSelector } from '@/store/hooks';
+import apiClient from '@/api/client';
 import Modal from '@/shared/components/ui/Modal';
 import { X, Plus, ChevronLeft, Save, Package, Trash2, FileText, Send } from 'lucide-react';
 
@@ -198,7 +199,14 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
   const [categoriesError, setCategoriesError] = useState(false);
   const supplierProfile = useAppSelector((s) => s.supplier?.profile);
   const supplierTier = String(supplierProfile?.tier || supplierProfile?.subscription?.tier || 'VERIFIED').toUpperCase();
-  const canEnableResale = supplierTier === 'GAMMA' || supplierTier === 'BETA';
+  const [allowedResellerTiers, setAllowedResellerTiers] = useState<string[]>(['GAMMA', 'BETA']);
+  useEffect(() => {
+    apiClient.get('/settings/platform').then((res: any) => {
+      const tiers = res.data?.settings?.allowedResellerSupplierTiers;
+      if (Array.isArray(tiers) && tiers.length > 0) setAllowedResellerTiers(tiers.map((t: string) => String(t).toUpperCase()));
+    }).catch(() => {});
+  }, []);
+  const canEnableResale = allowedResellerTiers.includes(supplierTier);
 
   const isDraftProduct = editingProduct?.status === 'DRAFT';
   const isRejectedProduct = editingProduct?.status === 'REJECTED';

@@ -37,6 +37,7 @@ const AdminPlatformSettings: React.FC = () => {
     defaultPartnerBuyerCommissionPercent: '10',
     defaultResellerCommissionPercent: '2',
   });
+  const [allowedResellerTiers, setAllowedResellerTiers] = useState<string[]>(['GAMMA', 'BETA']);
   const [socialForm, setSocialForm] = useState({ facebook: '', twitter: '', linkedin: '', instagram: '' });
   const [phoneError, setPhoneError] = useState('');
 
@@ -55,6 +56,11 @@ const AdminPlatformSettings: React.FC = () => {
         defaultPartnerBuyerCommissionPercent: String(settings.defaultPartnerBuyerCommissionPercent ?? 10),
         defaultResellerCommissionPercent: String(settings.defaultResellerCommissionPercent ?? 2),
       });
+      setAllowedResellerTiers(
+        Array.isArray(settings.allowedResellerSupplierTiers) && settings.allowedResellerSupplierTiers.length > 0
+          ? settings.allowedResellerSupplierTiers
+          : ['GAMMA', 'BETA']
+      );
       setSocialForm({
         facebook: settings.socialMedia?.facebook || '',
         twitter: settings.socialMedia?.twitter || '',
@@ -105,6 +111,7 @@ const AdminPlatformSettings: React.FC = () => {
       defaultPartnerSellerCommissionPercent: Number(form.defaultPartnerSellerCommissionPercent),
       defaultPartnerBuyerCommissionPercent: Number(form.defaultPartnerBuyerCommissionPercent),
       defaultResellerCommissionPercent: Number(form.defaultResellerCommissionPercent),
+      allowedResellerSupplierTiers: allowedResellerTiers as ('VERIFIED' | 'GAMMA' | 'BETA')[],
       socialMedia: socialForm,
     } as any),
     onSuccess: () => {
@@ -241,6 +248,33 @@ const AdminPlatformSettings: React.FC = () => {
             <p className="text-[11px] text-[#64748b] mt-1.5 m-0 leading-relaxed">
               Applied to Reseller → Buyer orders when a product&apos;s category does not have a custom commission rate set in Category Management.
             </p>
+            <div className="mt-3 pt-3 border-t border-amber-200/70">
+              <label className={labelCls}>Supplier Plans Allowed to Resell (Dukaandar)</label>
+              <div className="flex flex-wrap gap-3">
+                {(['VERIFIED', 'GAMMA', 'BETA'] as const).map((tier) => {
+                  const checked = allowedResellerTiers.includes(tier);
+                  return (
+                    <label key={tier} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f172a] bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setAllowedResellerTiers((prev) =>
+                            e.target.checked
+                              ? Array.from(new Set([...prev, tier]))
+                              : prev.filter((t) => t !== tier)
+                          );
+                        }}
+                      />
+                      {tier}
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-[#64748b] mt-1.5 m-0">
+                Only suppliers on checked plans can opt products into Dukaandar resale.
+              </p>
+            </div>
           </div>
 
           <div>

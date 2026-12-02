@@ -176,10 +176,71 @@ const resellerService = {
     return response.data;
   },
 
-  // ─── Customer orders ───────────────────────────────────────────────────────
+  // ─── Customer orders & 2-leg fulfillment ─────────────────────────────────
+
+  createStoreOrder: async (
+    slug: string,
+    payload: {
+      partnershipId: string;
+      quantity: number;
+      addressSnapshot: {
+        name: string;
+        phone: string;
+        address: string;
+        city: string;
+        state: string;
+        pincode: string;
+      };
+    }
+  ) => {
+    const response = await apiClient.post(`/reseller/public/${slug}/order`, payload);
+    return response.data;
+  },
 
   getOrders: async () => {
     const response = await apiClient.get('/reseller/orders');
+    return response.data;
+  },
+
+  acceptLeg2Order: async (orderId: string) => {
+    const response = await apiClient.post(`/reseller/orders/${orderId}/accept`);
+    return response.data;
+  },
+
+  rejectLeg2Order: async (orderId: string) => {
+    const response = await apiClient.post(`/reseller/orders/${orderId}/reject`);
+    return response.data;
+  },
+
+  updateLeg2OrderStatus: async (
+    orderId: string,
+    payload: {
+      status: 'packed' | 'shipped' | 'awaiting_confirmation';
+      trackingId?: string;
+      courierName?: string;
+      trackingURL?: string;
+      dispatchNote?: string;
+    }
+  ) => {
+    const response = await apiClient.patch(`/reseller/orders/${orderId}/status`, payload);
+    return response.data;
+  },
+
+  handleLeg2Return: async (
+    orderId: string,
+    payload: { action: 'request' | 'approve_return'; reason?: string }
+  ) => {
+    const response = await apiClient.post(`/reseller/orders/${orderId}/return`, payload);
+    return response.data;
+  },
+
+  procureLeg1Order: async (payload: {
+    productId: string;
+    quantity: number;
+    selectedPaymentOption?: string;
+    leg2OrderId?: string;
+  }) => {
+    const response = await apiClient.post('/reseller/procurement', payload);
     return response.data;
   },
 
