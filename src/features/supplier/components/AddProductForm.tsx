@@ -6,6 +6,8 @@ import productService, { type ProductInput } from '@/features/product/services/p
 import categoryService from '@/features/product/services/category.service';
 import uploadService from '@/features/product/services/upload.service';
 import ImageCropper from '@/features/product/components/ImageCropper';
+import { ResaleSettingsSection } from '@/features/product/components/ResaleSettingsSection';
+import { useAppSelector } from '@/store/hooks';
 import Modal from '@/shared/components/ui/Modal';
 import { X, Plus, ChevronLeft, Save, Package, Trash2, FileText, Send } from 'lucide-react';
 
@@ -194,6 +196,9 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
   const [tempImage, setTempImage] = useState<string | null>(null);
   const [showCropper, setShowCropper] = useState(false);
   const [categoriesError, setCategoriesError] = useState(false);
+  const supplierProfile = useAppSelector((s) => s.supplier?.profile);
+  const supplierTier = String(supplierProfile?.tier || supplierProfile?.subscription?.tier || 'VERIFIED').toUpperCase();
+  const canEnableResale = supplierTier === 'GAMMA' || supplierTier === 'BETA';
 
   const isDraftProduct = editingProduct?.status === 'DRAFT';
   const isRejectedProduct = editingProduct?.status === 'REJECTED';
@@ -378,6 +383,11 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
             countryOfOrigin: sourceProduct.countryOfOrigin || 'India',
             gstIncluded: sourceProduct.gstIncluded ?? false,
             gstRate: sourceProduct.gstRate ?? 18,
+            allowResale: sourceProduct.allowResale ?? false,
+            resellerMoq: sourceProduct.resellerMoq ?? 1,
+            resellerMaxPrice: sourceProduct.resellerMaxPrice,
+            resellerPriceTiers: sourceProduct.resellerPriceTiers || [],
+            resellerPaymentOptions: sourceProduct.resellerPaymentOptions || ['PREPAID', 'COD'],
           });
           setSpecRows(specsToRows(sourceProduct.specifications || {}));
 
@@ -1073,6 +1083,21 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
             {publishAttempted && (!formData.images || formData.images.length === 0) && (
               <span className="text-xs text-[#dc2626] font-semibold mt-3 block">At least 1 product image is required</span>
             )}
+          </div>
+
+          {/* Dukaandar Reseller Settings */}
+          <div className="mb-5">
+            <ResaleSettingsSection
+              value={{
+                allowResale: formData.allowResale,
+                resellerMoq: formData.resellerMoq,
+                resellerMaxPrice: formData.resellerMaxPrice,
+                resellerPriceTiers: formData.resellerPriceTiers,
+                resellerPaymentOptions: formData.resellerPaymentOptions,
+              }}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              canEnableResale={canEnableResale}
+            />
           </div>
 
           {/* Required fields reminder */}

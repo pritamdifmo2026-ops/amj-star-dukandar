@@ -1,5 +1,13 @@
 import apiClient from '@/api/client';
 
+export interface ResellerPriceTier {
+  minQty: number;
+  maxQty?: number;
+  pricePerUnit: number;
+}
+
+export type ResellerPaymentOption = 'PREPAID' | 'COD' | 'ON_CREDIT';
+
 export interface ProductInput {
   name: string;
   sku?: string;
@@ -26,6 +34,11 @@ export interface ProductInput {
   gstIncluded?: boolean;
   gstRate?: number;
   status?: 'DRAFT' | 'PENDING';
+  allowResale?: boolean;
+  resellerMoq?: number;
+  resellerMaxPrice?: number;
+  resellerPriceTiers?: ResellerPriceTier[];
+  resellerPaymentOptions?: ResellerPaymentOption[];
   certificationDocs?: {
     name: string;
     certificationTypeId?: string;

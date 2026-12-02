@@ -108,6 +108,20 @@ const adminService = {
     const response = await api.patch(`/admin/products/${id}/verify`, { status, reason });
     return response.data.product;
   },
+
+  updateProductResale: async (
+    id: string,
+    data: {
+      allowResale?: boolean;
+      resellerMoq?: number;
+      resellerMaxPrice?: number;
+      resellerPriceTiers?: { minQty: number; maxQty?: number; pricePerUnit: number }[];
+      resellerPaymentOptions?: ('PREPAID' | 'COD' | 'ON_CREDIT')[];
+    }
+  ): Promise<AdminProduct> => {
+    const response = await api.patch(`/admin/products/${id}/resale`, data);
+    return response.data.product;
+  },
   
   getPendingResellers: async (): Promise<AdminReseller[]> => {
     const response = await api.get('/admin/resellers/pending');

@@ -156,6 +156,11 @@ export interface AdminProduct {
   countryOfOrigin?: string;
   gstIncluded?: boolean;
   gstRate?: number;
+  allowResale?: boolean;
+  resellerMoq?: number;
+  resellerMaxPrice?: number;
+  resellerPriceTiers?: { minQty: number; maxQty?: number; pricePerUnit: number }[];
+  resellerPaymentOptions?: ('PREPAID' | 'COD' | 'ON_CREDIT')[];
   keywords?: string[];
   specifications?: Record<string, string>;
   supplierId?: { _id?: string; businessName: string; phone?: string };
