@@ -249,6 +249,7 @@ export interface Category {
   _id: string;
   name: string;
   image?: string;
+  resellerCommissionPercent?: number | null;
   subcategories: Subcategory[];
   requiredCertifications: RequiredCertification[];
 }

@@ -7,8 +7,8 @@ export const categoryService = {
   },
 
   // Admin only
-  create: async (name: string, image?: string, subcategories?: string[]) => {
-    const response = await apiClient.post('/categories', { name, image, subcategories });
+  create: async (name: string, image?: string, subcategories?: string[], resellerCommissionPercent?: number | null) => {
+    const response = await apiClient.post('/categories', { name, image, subcategories, resellerCommissionPercent });
     return response.data;
   },
   
@@ -39,6 +39,11 @@ export const categoryService = {
 
   setCertifications: async (categoryId: string, certifications: any[]) => {
     const response = await apiClient.patch(`/categories/${categoryId}/certifications`, { certifications });
+    return response.data;
+  },
+
+  setResellerCommission: async (categoryId: string, resellerCommissionPercent: number | null) => {
+    const response = await apiClient.patch(`/categories/${categoryId}/reseller-commission`, { resellerCommissionPercent });
     return response.data;
   },
 

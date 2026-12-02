@@ -17,6 +17,7 @@ export const useCategoryManagement = () => {
 
   // ── UI state ───────────────────────────────────────────────────────
   const [newCategory, setNewCategory] = useState('');
+  const [newResellerCommission, setNewResellerCommission] = useState('');
   const [subcategories, setSubcategories] = useState<string[]>(['']);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -34,8 +35,10 @@ export const useCategoryManagement = () => {
     setIsSaving(true);
     try {
       const validSubs = subcategories.filter(s => s.trim() !== '');
-      await categoryService.create(newCategory, undefined, validSubs);
+      const commVal = newResellerCommission.trim() === '' ? undefined : Number(newResellerCommission);
+      await categoryService.create(newCategory, undefined, validSubs, commVal);
       setNewCategory('');
+      setNewResellerCommission('');
       setSubcategories(['']);
       queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
     } catch (error) {
@@ -106,6 +109,8 @@ export const useCategoryManagement = () => {
     loading,
     newCategory,
     setNewCategory,
+    newResellerCommission,
+    setNewResellerCommission,
     subcategories,
     setSubcategories,
     isSaving,

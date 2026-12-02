@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, Plus, X, Tags, CheckCircle2, Edit2, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Trash2, Plus, X, Tags, CheckCircle2, Edit2, ShieldCheck, AlertCircle, Percent } from 'lucide-react';
+import toast from 'react-hot-toast';
 import Pagination from '@/shared/components/ui/Pagination';
 import { useCategoryManagement } from '../hooks/useCategoryManagement';
 import categoryService from '@/features/product/services/category.service';
@@ -261,6 +262,7 @@ const CertConfigModal: React.FC<{
 const CategoryManagement: React.FC = () => {
   const {
     categories, loading, newCategory, setNewCategory,
+    newResellerCommission, setNewResellerCommission,
     subcategories, setSubcategories, isSaving, loadingAction,
     modalOpen, setModalOpen, modalTitle, modalValue, setModalValue,
     handleCreateCategory, handleDeleteCategory, openModal,
@@ -269,6 +271,8 @@ const CategoryManagement: React.FC = () => {
 
   const [certTypes, setCertTypes] = useState<CertificationType[]>([]);
   const [certModal, setCertModal] = useState<any | null>(null); // category being configured
+  const [commModal, setCommModal] = useState<{ category: any; value: string } | null>(null);
+  const [savingComm, setSavingComm] = useState(false);
   const [currentPage, setCurrentPage] = React.useState(1);
   const ITEMS_PER_PAGE = 5;
   const pagedCategories = categories.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -303,6 +307,19 @@ const CategoryManagement: React.FC = () => {
               Category Name <span className="text-[#dc2626]">*</span>
             </label>
             <input type="text" value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="e.g. Electronics" required className={inputCls} />
+            <label className="text-xs font-bold uppercase text-[#94a3b8] tracking-wider mt-2">
+              Retail Commission % (Min 2%, Optional)
+            </label>
+            <input
+              type="number"
+              min={2}
+              max={100}
+              step="0.1"
+              value={newResellerCommission}
+              onChange={e => setNewResellerCommission(e.target.value)}
+              placeholder="Leave blank for Platform Default (2%+)"
+              className={inputCls}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -338,6 +355,7 @@ const CategoryManagement: React.FC = () => {
               <tr>
                 <th className={thCls}>Category</th>
                 <th className={thCls}>Subcategories</th>
+                <th className={thCls}>Retail Commission</th>
                 <th className={thCls}>Certifications Required</th>
                 <th className={thCls + " text-right"}>Actions</th>
               </tr>
@@ -362,6 +380,27 @@ const CategoryManagement: React.FC = () => {
                         ))}
                         <button type="button" onClick={() => openModal('add-sub', c._id, '', 'Add New Subcategory')} className="inline-flex items-center gap-1 bg-white border border-dashed border-[#d1d5db] text-xs text-[#6b7280] px-2.5 py-1 rounded-full cursor-pointer hover:border-primary hover:text-primary transition-colors">
                           <Plus size={11} /> Add
+                        </button>
+                      </div>
+                    </td>
+                    <td className={tdCls}>
+                      <span className="md:hidden font-bold text-xs text-[#94a3b8] uppercase">Retail Commission</span>
+                      <div className="flex items-center gap-2 justify-end md:justify-start">
+                        {c.resellerCommissionPercent != null ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa]">
+                            <Percent size={10} /> {c.resellerCommissionPercent}%
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#f1f5f9] text-[#64748b]">
+                            Default (2%+)
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setCommModal({ category: c, value: c.resellerCommissionPercent != null ? String(c.resellerCommissionPercent) : '' })}
+                          className="inline-flex items-center gap-1 bg-white border border-dashed border-[#fdba74] text-xs text-[#c2410c] px-2 py-0.5 rounded-full cursor-pointer hover:border-[#ea580c] hover:bg-[#fff7ed] transition-colors"
+                        >
+                          <Edit2 size={10} /> {c.resellerCommissionPercent != null ? 'Edit' : 'Set'}
                         </button>
                       </div>
                     </td>
@@ -403,7 +442,7 @@ const CategoryManagement: React.FC = () => {
                 );
               })}
               {categories.length === 0 && (
-                <tr className="max-md:block max-md:p-4"><td colSpan={4} className="px-4 py-8 text-center text-sm text-[#64748b] max-md:block max-md:p-0">No categories found</td></tr>
+                <tr className="max-md:block max-md:p-4"><td colSpan={5} className="px-4 py-8 text-center text-sm text-[#64748b] max-md:block max-md:p-0">No categories found</td></tr>
               )}
             </tbody>
           </table>
@@ -448,6 +487,90 @@ const CategoryManagement: React.FC = () => {
             refetchCategories();
           }}
         />
+      )}
+
+      {/* Retail commission config modal */}
+      {commModal && (
+        <div className="fixed inset-0 bg-[rgba(0,0,0,0.4)] z-50 flex items-center justify-center px-4" onClick={() => !savingComm && setCommModal(null)}>
+          <div className="bg-white rounded-[12px] shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-6 w-full max-w-[420px]" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-extrabold text-[#0f172a] m-0">Retail Commission — {commModal.category.name}</h3>
+              <button type="button" onClick={() => setCommModal(null)} className="bg-transparent border-none text-[#94a3b8] cursor-pointer hover:text-[#334155]">
+                <X size={16} />
+              </button>
+            </div>
+            <p className="text-xs text-[#64748b] mb-4 m-0">
+              Set the category-wise Dukaandar retail commission (minimum <strong>2%</strong>). Leave blank to use the Platform Settings default.
+            </p>
+            <label className="block text-xs font-bold uppercase text-[#94a3b8] tracking-wider mb-1.5">
+              Commission Rate (%)
+            </label>
+            <input
+              type="number"
+              min={2}
+              max={100}
+              step="0.1"
+              autoFocus
+              value={commModal.value}
+              onChange={e => setCommModal(prev => prev ? { ...prev, value: e.target.value } : null)}
+              placeholder="e.g. 5 (min 2%)"
+              className={inputCls + " mb-4"}
+            />
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={savingComm}
+                onClick={async () => {
+                  setSavingComm(true);
+                  try {
+                    await categoryService.setResellerCommission(commModal.category._id, null);
+                    toast.success('Reset to platform default commission');
+                    refetchCategories();
+                    setCommModal(null);
+                  } catch (err: any) {
+                    toast.error(err?.response?.data?.message || 'Failed to update');
+                  } finally {
+                    setSavingComm(false);
+                  }
+                }}
+                className="px-3 py-2 text-xs font-semibold text-[#64748b] bg-[#f8fafc] border border-[#e2e8f0] rounded-[8px] cursor-pointer hover:bg-[#f1f5f9] disabled:opacity-50"
+              >
+                Use Default
+              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setCommModal(null)} disabled={savingComm} className="px-4 py-2 text-sm font-semibold text-[#475569] bg-[#f8fafc] border border-[#e2e8f0] rounded-[8px] cursor-pointer hover:bg-[#f1f5f9] disabled:opacity-50">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingComm}
+                  onClick={async () => {
+                    const raw = commModal.value.trim();
+                    const parsed = raw === '' ? null : Number(raw);
+                    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 2 || parsed > 100)) {
+                      toast.error('Retail commission must be between 2% and 100%');
+                      return;
+                    }
+                    setSavingComm(true);
+                    try {
+                      await categoryService.setResellerCommission(commModal.category._id, parsed);
+                      toast.success(parsed === null ? 'Reset to platform default' : `Retail commission set to ${parsed}%`);
+                      refetchCategories();
+                      setCommModal(null);
+                    } catch (err: any) {
+                      toast.error(err?.response?.data?.message || 'Failed to update');
+                    } finally {
+                      setSavingComm(false);
+                    }
+                  }}
+                  className="px-4 py-2 text-sm font-bold text-white bg-primary rounded-[8px] border-none cursor-pointer hover:opacity-90 disabled:opacity-50"
+                >
+                  {savingComm ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

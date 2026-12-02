@@ -348,6 +348,7 @@ const adminService = {
     announcementText?: string;
     defaultPartnerSellerCommissionPercent?: number;
     defaultPartnerBuyerCommissionPercent?: number;
+    defaultResellerCommissionPercent?: number;
     planPrices?: { VERIFIED?: number; GAMMA?: number; BETA?: number; PARTNER?: number; RESELLER?: number };
   }) => {
     const response = await api.put('/admin/platform-settings', data);

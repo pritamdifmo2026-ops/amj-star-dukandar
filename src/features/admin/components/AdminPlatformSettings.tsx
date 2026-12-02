@@ -35,6 +35,7 @@ const AdminPlatformSettings: React.FC = () => {
     announcementText: '',
     defaultPartnerSellerCommissionPercent: '15',
     defaultPartnerBuyerCommissionPercent: '10',
+    defaultResellerCommissionPercent: '2',
   });
   const [socialForm, setSocialForm] = useState({ facebook: '', twitter: '', linkedin: '', instagram: '' });
   const [phoneError, setPhoneError] = useState('');
@@ -52,6 +53,7 @@ const AdminPlatformSettings: React.FC = () => {
         announcementText: settings.announcementText || '',
         defaultPartnerSellerCommissionPercent: String(settings.defaultPartnerSellerCommissionPercent ?? 15),
         defaultPartnerBuyerCommissionPercent: String(settings.defaultPartnerBuyerCommissionPercent ?? 10),
+        defaultResellerCommissionPercent: String(settings.defaultResellerCommissionPercent ?? 2),
       });
       setSocialForm({
         facebook: settings.socialMedia?.facebook || '',
@@ -85,6 +87,11 @@ const AdminPlatformSettings: React.FC = () => {
   const handleSave = () => {
     const err = validatePhone(form.contactPhone);
     if (err) { setPhoneError(err); return; }
+    const resellerComm = Number(form.defaultResellerCommissionPercent);
+    if (!Number.isFinite(resellerComm) || resellerComm < 2 || resellerComm > 100) {
+      toast.error('Default Dukaandar retail commission must be between 2% and 100%');
+      return;
+    }
     mutation.mutate();
   };
 
@@ -97,6 +104,7 @@ const AdminPlatformSettings: React.FC = () => {
       announcementText: form.announcementText,
       defaultPartnerSellerCommissionPercent: Number(form.defaultPartnerSellerCommissionPercent),
       defaultPartnerBuyerCommissionPercent: Number(form.defaultPartnerBuyerCommissionPercent),
+      defaultResellerCommissionPercent: Number(form.defaultResellerCommissionPercent),
       socialMedia: socialForm,
     } as any),
     onSuccess: () => {
@@ -209,6 +217,29 @@ const AdminPlatformSettings: React.FC = () => {
 
             <p className="text-[11px] text-[#64748b] m-0 leading-relaxed">
               New wholesale partner registration requests will automatically receive this commission rule upon sign-up. Rates can also be customized per partner during approval.
+            </p>
+          </div>
+
+          {/* Dukaandar Retail Commission Default */}
+          <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded border border-amber-200">
+                Dukaandar Retail Commission
+              </span>
+              <span className="text-[11px] font-semibold text-amber-700">Minimum 2%</span>
+            </div>
+            <label className={labelCls}>Default Retail Commission % (Fallback)</label>
+            <input
+              type="number"
+              step="0.1"
+              min={2}
+              max={100}
+              value={form.defaultResellerCommissionPercent}
+              onChange={e => setForm(p => ({ ...p, defaultResellerCommissionPercent: e.target.value }))}
+              className={inputCls}
+            />
+            <p className="text-[11px] text-[#64748b] mt-1.5 m-0 leading-relaxed">
+              Applied to Reseller → Buyer orders when a product&apos;s category does not have a custom commission rate set in Category Management.
             </p>
           </div>
 
