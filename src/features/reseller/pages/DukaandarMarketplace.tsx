@@ -1,21 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Zap, LayoutGrid } from 'lucide-react';
+import { ShoppingBag, ShoppingCart, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '@/shared/layout/MainLayout';
 import BannerSlider from '@/features/landing/components/BannerSlider';
-import apiClient from '@/api/client';
 import resellerService from '../services/reseller.service';
 import { useDukaandarCart } from '../utils/dukaandarCart';
 
 type MarketplaceItem = Awaited<ReturnType<typeof resellerService.getPublicMarketplace>>['products'][number];
 type SortKey = 'newest' | 'price_asc' | 'price_desc';
-
-interface CategoryDoc {
-  _id?: string;
-  name: string;
-  image?: string;
-}
 
 const DukaandarMarketplace: React.FC = () => {
   const navigate = useNavigate();
@@ -25,7 +18,6 @@ const DukaandarMarketplace: React.FC = () => {
   const { addItem } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [categoryDocs, setCategoryDocs] = useState<CategoryDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState(urlCategory || 'All');
   const [sortBy, setSortBy] = useState<SortKey>('newest');
@@ -35,38 +27,15 @@ const DukaandarMarketplace: React.FC = () => {
   }, [urlCategory]);
 
   useEffect(() => {
-    Promise.all([
-      resellerService.getPublicMarketplace(),
-      apiClient.get('/categories').catch(() => ({ data: { categories: [] } })),
-    ])
-      .then(([mkt, catRes]) => {
+    resellerService
+      .getPublicMarketplace()
+      .then((mkt) => {
         setProducts(mkt.products || []);
         setCategories(mkt.categories || []);
-        const rawCats = catRes.data?.categories || catRes.data || [];
-        if (Array.isArray(rawCats)) setCategoryDocs(rawCats);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-
-  const categoryImageMap = useMemo(() => {
-    const map = new Map<string, string>();
-    categoryDocs.forEach((c) => {
-      if (c?.name && c?.image) map.set(c.name.toLowerCase(), c.image);
-    });
-    return map;
-  }, [categoryDocs]);
-
-  const visualCategories = useMemo(() => {
-    const names = categories.length > 0 ? categories : categoryDocs.map((c) => c.name).filter(Boolean);
-    return names.slice(0, 8).map((name) => {
-      const catImg =
-        categoryImageMap.get(name.toLowerCase()) ||
-        products.find((p) => (p.category || '').toLowerCase() === name.toLowerCase() && p.images?.[0])?.images?.[0] ||
-        '';
-      return { name, image: catImg };
-    });
-  }, [categories, categoryDocs, categoryImageMap, products]);
 
   const filtered = useMemo(() => {
     const list = products.filter((p) => {
@@ -108,50 +77,6 @@ const DukaandarMarketplace: React.FC = () => {
       <div className="min-h-screen bg-[#f8fafc] pb-12">
         {/* Main-site Promotional Banner Slider */}
         <BannerSlider />
-
-        {/* Shop by Category (Image Cards) */}
-        {visualCategories.length > 0 && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 m-0">Shop by Category</h2>
-              {activeCategory !== 'All' && (
-                <button
-                  type="button"
-                  onClick={() => setActiveCategory('All')}
-                  className="text-xs font-bold text-primary bg-transparent border-none cursor-pointer hover:underline"
-                >
-                  View All
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-              {visualCategories.map((cat) => {
-                const isActive = activeCategory === cat.name;
-                return (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    onClick={() => setActiveCategory(isActive ? 'All' : cat.name)}
-                    className={`bg-white rounded-lg border p-2.5 flex flex-col items-center gap-2 cursor-pointer transition-all text-center ${
-                      isActive ? 'border-primary ring-1 ring-primary' : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="w-full aspect-square rounded-md bg-slate-50 overflow-hidden flex items-center justify-center">
-                      {cat.image ? (
-                        <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <LayoutGrid size={22} className="text-slate-400" />
-                      )}
-                    </div>
-                    <span className="text-[11px] sm:text-xs font-bold text-slate-800 line-clamp-1">
-                      {cat.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
 
         {/* Template 3: Category Tabs + Sort Bar */}
         <section className="bg-white border-y border-slate-200 sticky top-0 z-10 mt-6">
