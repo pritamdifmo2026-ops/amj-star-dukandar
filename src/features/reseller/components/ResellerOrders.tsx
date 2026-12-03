@@ -316,8 +316,8 @@ const ResellerOrders: React.FC = () => {
         </div>
       </div>
 
-      {/* 2-Leg Tabs */}
-      <div className="flex gap-2 border-b border-gray-200 pb-2">
+      {/* Customer & Supplier Order Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
         <button
           type="button"
           onClick={() => setActiveLegTab('leg2')}

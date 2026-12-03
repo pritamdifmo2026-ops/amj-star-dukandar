@@ -122,7 +122,7 @@ const DukaandarMarketplace: React.FC = () => {
                   className="w-full pl-10 pr-4 py-3 rounded-xl text-sm text-slate-900 bg-white border-none outline-none shadow-lg"
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-300 px-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 px-1">
                 <Link to="/register?mode=buyer" className="text-amber-300 font-bold no-underline hover:underline">
                   Create Buyer Account →
                 </Link>
