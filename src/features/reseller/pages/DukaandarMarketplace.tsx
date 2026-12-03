@@ -22,7 +22,13 @@ const DukaandarMarketplace: React.FC = () => {
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 500);
+    return () => clearTimeout(t);
+  }, [search]);
 
   // Checkout Modal State
   const [selectedItem, setSelectedItem] = useState<MarketplaceItem | null>(null);
@@ -44,13 +50,13 @@ const DukaandarMarketplace: React.FC = () => {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return products.filter((p) => {
       const catOk = activeCategory === 'All' || p.category === activeCategory;
       const qOk = !q || `${p.name} ${p.category || ''} ${p.store.storeName}`.toLowerCase().includes(q);
       return catOk && qOk;
     });
-  }, [products, search, activeCategory]);
+  }, [products, debouncedSearch, activeCategory]);
 
   const openBuy = (item: MarketplaceItem) => {
     const choices = buildPaymentChoices(item.store.buyerPaymentOptions);
@@ -169,7 +175,11 @@ const DukaandarMarketplace: React.FC = () => {
                     key={item.partnershipId}
                     className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-lg transition-all"
                   >
-                    <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
+                    <Link
+                      to={`/dukaandar/product/${item.partnershipId}`}
+                      state={{ item }}
+                      className="aspect-[4/3] bg-slate-100 relative overflow-hidden block"
+                    >
                       {item.images?.[0] ? (
                         <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover" />
                       ) : (
@@ -182,10 +192,16 @@ const DukaandarMarketplace: React.FC = () => {
                           {item.category}
                         </span>
                       )}
-                    </div>
+                    </Link>
                     <div className="p-3.5 flex flex-col flex-1 gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900 m-0 line-clamp-2">{item.name}</h3>
+                        <Link
+                          to={`/dukaandar/product/${item.partnershipId}`}
+                          state={{ item }}
+                          className="text-sm font-bold text-slate-900 m-0 line-clamp-2 no-underline hover:text-primary block"
+                        >
+                          {item.name}
+                        </Link>
                         <Link
                           to={`/store/${item.store.storeSlug}`}
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#e65c00] no-underline hover:underline mt-1"
