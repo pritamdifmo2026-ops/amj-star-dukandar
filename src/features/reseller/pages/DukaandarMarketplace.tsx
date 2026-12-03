@@ -84,18 +84,6 @@ const DukaandarMarketplace: React.FC = () => {
                 </div>
               )}
             </div>
-
-            {/* Search Bar */}
-            <div className="relative max-w-2xl w-full">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products, categories, or Dukaandar stores..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm text-slate-900 bg-slate-50 border border-slate-300 outline-none focus:bg-white focus:border-primary"
-              />
-            </div>
           </div>
 
           {/* Category Tabs */}
