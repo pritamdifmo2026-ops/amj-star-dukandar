@@ -98,7 +98,7 @@ const DukaandarMarketplace: React.FC = () => {
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/20 px-3 py-1 rounded-full mb-3">
                 <Store size={12} /> AMJSTAR Dukaandar Marketplace
               </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white m-0">Shop Directly from Trusted Dukaandars</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold !text-white m-0">Shop Directly from Trusted Dukaandars</h1>
               <p className="text-sm text-slate-300 mt-1.5 mb-0">
                 Fixed prices, transparent payment options (Prepaid, COD, Credit &amp; Advance), direct delivery.
               </p>

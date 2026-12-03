@@ -86,8 +86,9 @@ const ResellerSupplierPartners: React.FC = () => {
   const listedProductMap = useMemo(() => {
     const map = new Map<string, any>();
     productRequests.forEach((r: any) => {
-      if (r.status === 'APPROVED' && (r.product?._id || r.productId)) {
-        map.set(String(r.product?._id || r.productId), r);
+      const pid = r.product?._id || r.product?.id || r.productId;
+      if (r.status === 'APPROVED' && pid) {
+        map.set(String(pid), r);
       }
     });
     return map;

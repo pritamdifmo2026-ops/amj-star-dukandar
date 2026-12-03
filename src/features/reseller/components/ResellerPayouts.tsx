@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Wallet, ArrowDownToLine, ArrowUpFromLine, Clock, CheckCircle2, XCircle, IndianRupee, Landmark, X, Snowflake, TrendingUp } from 'lucide-react';
+import { Wallet, ArrowDownToLine, ArrowUpFromLine, Clock, CheckCircle2, XCircle, IndianRupee, Landmark, X, Snowflake, TrendingUp, Plus } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import Button from '@/shared/components/ui/Button';
+import apiClient from '@/api/client';
 import resellerService from '../services/reseller.service';
 
 interface WalletTx {
@@ -51,6 +52,9 @@ const ResellerPayouts: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ledger' | 'withdrawals'>('ledger');
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [showTopupModal, setShowTopupModal] = useState(false);
+  const [topupAmount, setTopupAmount] = useState('');
+  const [topupLoading, setTopupLoading] = useState(false);
   const [amount, setAmount] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -102,6 +106,60 @@ const ResellerPayouts: React.FC = () => {
     } finally { setSubmitting(false); }
   };
 
+  const handleTopup = async () => {
+    const num = Number(topupAmount);
+    if (!num || num <= 0) {
+      setError('Enter a valid top-up amount');
+      return;
+    }
+    setTopupLoading(true);
+    setError('');
+    try {
+      if (!(window as any).Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Failed to load Razorpay'));
+          document.body.appendChild(s);
+        });
+      }
+      const orderRes = await apiClient.post('/wallet/topup/order', { amount: num });
+      const order = orderRes.data?.data || orderRes.data;
+      const rzp = new (window as any).Razorpay({
+        key: order.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: order.amount,
+        currency: order.currency || 'INR',
+        name: 'AMJSTAR Wallet',
+        description: 'Reseller Wallet Top-Up',
+        order_id: order.razorpayOrderId,
+        handler: async (resp: any) => {
+          try {
+            await apiClient.post('/wallet/topup/verify', {
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+              amount: num,
+            });
+            setShowTopupModal(false);
+            setTopupAmount('');
+            setSuccess(`₹${num} added to your AMJSTAR wallet!`);
+            await loadAll();
+          } catch (e: any) {
+            setError(e?.response?.data?.message || 'Payment verification failed');
+          } finally {
+            setTopupLoading(false);
+          }
+        },
+        modal: { ondismiss: () => setTopupLoading(false) },
+      });
+      rzp.open();
+    } catch (e: any) {
+      setError(e?.response?.data?.message || 'Failed to initiate wallet top-up');
+      setTopupLoading(false);
+    }
+  };
+
   const available = wallet?.availableBalance ?? 0;
   const frozen = wallet?.frozenBalance ?? 0;
   const totalEarned = wallet?.totalEarned ?? 0;
@@ -114,9 +172,18 @@ const ResellerPayouts: React.FC = () => {
           <h2 className="text-2xl font-extrabold text-[#0f172a] m-0 mb-1">Earnings & Payouts</h2>
           <p className="text-sm text-[#64748b] m-0">Track your commission balance and withdraw to your bank account.</p>
         </div>
-        <Button onClick={() => { setError(''); setShowWithdrawModal(true); }} disabled={loading || maxWithdrawable <= 0} className="flex items-center gap-2">
-          <Landmark size={16} /> Request Withdrawal
-        </Button>
+        <div className="flex items-center gap-2.5">
+          <Button
+            variant="outline"
+            onClick={() => { setError(''); setTopupAmount(''); setShowTopupModal(true); }}
+            className="flex items-center gap-1.5"
+          >
+            <Plus size={16} /> Top Up Wallet
+          </Button>
+          <Button onClick={() => { setError(''); setShowWithdrawModal(true); }} disabled={loading || maxWithdrawable <= 0} className="flex items-center gap-2">
+            <Landmark size={16} /> Request Withdrawal
+          </Button>
+        </div>
       </div>
 
       {success && (
@@ -258,6 +325,36 @@ const ResellerPayouts: React.FC = () => {
       </div>
 
       {/* Withdrawal modal */}
+      {showTopupModal && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => !topupLoading && setShowTopupModal(false)}>
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-gray-900 m-0">Top Up AMJSTAR Wallet</h3>
+              <button type="button" onClick={() => setShowTopupModal(false)} className="bg-transparent border-none text-gray-400 cursor-pointer"><X size={18} /></button>
+            </div>
+            <p className="text-xs text-gray-600 mb-3 m-0">
+              Add funds to your wallet to cover retail commission + GST + TDS when accepting buyer orders.
+            </p>
+            {error && <div className="mb-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-lg px-3 py-2">{error}</div>}
+            <label className="text-xs font-bold text-gray-600 block mb-1">Amount (₹)</label>
+            <input
+              type="number"
+              min="1"
+              placeholder="e.g. 500"
+              value={topupAmount}
+              onChange={e => setTopupAmount(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm mb-4"
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setShowTopupModal(false)} disabled={topupLoading}>Cancel</Button>
+              <Button onClick={handleTopup} disabled={topupLoading || !topupAmount || Number(topupAmount) <= 0}>
+                {topupLoading ? 'Processing…' : 'Proceed to Pay'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showWithdrawModal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowWithdrawModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
