@@ -153,7 +153,11 @@ const Navbar: React.FC = () => {
             <div className="flex items-center gap-3">
               {!isAuth && (
                 <>
-                  <Link to="/register?mode=supplier" className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</Link>
+                  {env.IS_DUKAANDAR ? (
+                    <a href={`${env.MAIN_SITE_URL}/register?mode=supplier`} className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</a>
+                  ) : (
+                    <Link to="/register?mode=supplier" className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</Link>
+                  )}
                   <span className="text-border">|</span>
                 </>
               )}
