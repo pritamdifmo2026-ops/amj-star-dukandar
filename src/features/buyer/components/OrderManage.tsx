@@ -2707,8 +2707,8 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
             </div>
           )}
 
-          {/* Ticket (inline) */}
-          {confirmMode === 'ticket' && isLeg2Order && (
+          {/* Ticket (inline) — unified main-site Dispute form for both Standard & Dukaandar orders */}
+          {false && confirmMode === 'ticket' && isLeg2Order && (
             <div className="flex flex-col gap-3">
               <p className="text-xs text-[#64748b] m-0">
                 Request a return directly with <strong>{contactName}</strong>. They will review and process your return.
@@ -2745,7 +2745,7 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
             </div>
           )}
 
-          {confirmMode === 'ticket' && !isLeg2Order && (
+          {confirmMode === 'ticket' && (
             <div className="flex flex-col gap-4">
               <p className="text-xs text-[#64748b] m-0">Tell us what went wrong. Our team reviews every ticket before the supplier acts.</p>
 
