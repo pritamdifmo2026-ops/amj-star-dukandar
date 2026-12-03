@@ -86,6 +86,10 @@ export function useDukaandarCart() {
     writeCart(readCart().filter((i) => i.partnershipId !== partnershipId));
   }, []);
 
+  const removeItemsByStore = useCallback((storeSlug: string) => {
+    writeCart(readCart().filter((i) => i.store.storeSlug !== storeSlug));
+  }, []);
+
   const clearCart = useCallback(() => {
     writeCart([]);
   }, []);
@@ -93,5 +97,5 @@ export function useDukaandarCart() {
   const totalCount = items.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
-  return { items, totalCount, subtotal, addItem, updateQuantity, removeItem, clearCart };
+  return { items, totalCount, subtotal, addItem, updateQuantity, removeItem, removeItemsByStore, clearCart };
 }

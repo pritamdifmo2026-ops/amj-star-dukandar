@@ -19,7 +19,34 @@ import { useDukaandarCart } from '../utils/dukaandarCart';
 
 const DukaandarCheckout: React.FC = () => {
   const navigate = useNavigate();
-  const { items, subtotal, clearCart } = useDukaandarCart();
+  const { items, removeItemsByStore } = useDukaandarCart();
+
+  // Group cart items by Dukaandar storeSlug
+  const storeGroups = React.useMemo(() => {
+    const map = new Map<string, { store: (typeof items)[0]['store']; items: typeof items; subtotal: number }>();
+    for (const item of items) {
+      const slug = item.store.storeSlug;
+      if (!map.has(slug)) {
+        map.set(slug, { store: item.store, items: [item], subtotal: item.price * item.quantity });
+      } else {
+        const g = map.get(slug)!;
+        g.items.push(item);
+        g.subtotal += item.price * item.quantity;
+      }
+    }
+    return Array.from(map.values());
+  }, [items]);
+
+  const [selectedStoreSlug, setSelectedStoreSlug] = useState<string>('');
+  useEffect(() => {
+    if (storeGroups.length > 0 && !storeGroups.some((g) => g.store.storeSlug === selectedStoreSlug)) {
+      setSelectedStoreSlug(storeGroups[0].store.storeSlug);
+    }
+  }, [storeGroups, selectedStoreSlug]);
+
+  const activeGroup = storeGroups.find((g) => g.store.storeSlug === selectedStoreSlug) || storeGroups[0];
+  const activeItems = activeGroup?.items || [];
+  const activeSubtotal = activeGroup?.subtotal || 0;
 
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('NEW');
@@ -35,7 +62,7 @@ const DukaandarCheckout: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrders, setConfirmedOrders] = useState<any[] | null>(null);
 
-  const primaryStore = items[0]?.store;
+  const primaryStore = activeGroup?.store;
   const opts = primaryStore?.buyerPaymentOptions || { prepaid: true, cod: false };
 
   useEffect(() => {
@@ -85,7 +112,7 @@ const DukaandarCheckout: React.FC = () => {
     setSubmitting(true);
     try {
       const placed: any[] = [];
-      for (const item of items) {
+      for (const item of activeItems) {
         const res = await resellerService.createStoreOrder(item.store.storeSlug, {
           partnershipId: item.partnershipId,
           quantity: item.quantity,
@@ -94,7 +121,7 @@ const DukaandarCheckout: React.FC = () => {
         });
         placed.push(res.order || res);
       }
-      clearCart();
+      if (primaryStore?.storeSlug) removeItemsByStore(primaryStore.storeSlug);
       setConfirmedOrders(placed);
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Could not place order. Please sign in and try again.');
@@ -180,6 +207,31 @@ const DukaandarCheckout: React.FC = () => {
         ) : (
           <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 flex flex-col gap-5">
+              {/* Multi-Dukaandar selector when cart has items from >1 store */}
+              {storeGroups.length > 1 && (
+                <div className="bg-[#eff6ff] border border-[#bfdbfe] rounded-xl p-4">
+                  <p className="text-xs font-bold text-[#1e40af] m-0 mb-2">
+                    Your cart has {items.length} products from {storeGroups.length} different Dukaandars. Select one Dukaandar to checkout now — remaining items stay in your cart for your next order:
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {storeGroups.map((g) => (
+                      <button
+                        key={g.store.storeSlug}
+                        type="button"
+                        onClick={() => setSelectedStoreSlug(g.store.storeSlug)}
+                        className={`px-3 py-2 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+                          g.store.storeSlug === activeGroup?.store.storeSlug
+                            ? 'bg-[#2563eb] text-white border-[#2563eb]'
+                            : 'bg-white text-[#0f172a] border-[#cbd5e1] hover:border-[#2563eb]'
+                        }`}
+                      >
+                        {g.store.storeName} ({g.items.length} {g.items.length === 1 ? 'item' : 'items'} · ₹{g.subtotal.toLocaleString('en-IN')})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* 1. Delivery Address */}
               <div className="bg-white rounded-xl border border-[#e2e8f0] p-6 shadow-sm">
                 <h2 className="text-base font-extrabold text-[#0f172a] m-0 mb-4 flex items-center gap-2">
@@ -314,7 +366,7 @@ const DukaandarCheckout: React.FC = () => {
               <div className="bg-white rounded-xl border border-[#e2e8f0] p-6 shadow-sm sticky top-24">
                 <h2 className="text-base font-extrabold text-[#0f172a] m-0 mb-4">Order Summary</h2>
                 <div className="flex flex-col gap-2.5 mb-4">
-                  {items.map((item) => (
+                  {activeItems.map((item) => (
                     <div key={item.partnershipId} className="flex justify-between text-xs text-[#334155]">
                       <span className="truncate pr-2">{item.name} × {item.quantity}</span>
                       <strong>₹{(item.price * item.quantity).toLocaleString('en-IN')}</strong>
@@ -323,7 +375,7 @@ const DukaandarCheckout: React.FC = () => {
                 </div>
                 <div className="border-t border-[#f1f5f9] pt-3 mb-5 flex justify-between text-base font-extrabold text-[#0f172a]">
                   <span>Subtotal (excl. GST)</span>
-                  <span>₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span>₹{activeSubtotal.toLocaleString('en-IN')}</span>
                 </div>
                 <button
                   type="submit"
