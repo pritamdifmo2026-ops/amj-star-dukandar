@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Store, ShoppingBag, MapPin, ShoppingCart } from 'lucide-react';
 import MainLayout from '@/shared/layout/MainLayout';
+import { useAppSelector } from '@/store/hooks';
 import resellerService from '../services/reseller.service';
 import { useDukaandarCart } from '../utils/dukaandarCart';
 
@@ -18,6 +19,7 @@ function paymentSummaryText(opts?: MarketplaceItem['store']['buyerPaymentOptions
 }
 
 const DukaandarMarketplace: React.FC = () => {
+  const { isAuthenticated, user } = useAppSelector((s) => s.auth);
   const { totalCount: cartCount } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -79,13 +81,24 @@ const DukaandarMarketplace: React.FC = () => {
                   <ShoppingCart size={15} className="text-primary" />
                   Cart ({cartCount})
                 </Link>
-                <Link to="/register?mode=buyer" className="text-primary no-underline hover:underline">
-                  Buyer Sign Up
-                </Link>
-                <span className="text-slate-300">|</span>
-                <Link to="/register?mode=reseller" className="text-slate-700 no-underline hover:underline">
-                  Sell on Dukaandar
-                </Link>
+                {isAuthenticated ? (
+                  <Link
+                    to={user?.role === 'reseller' ? '/reseller/dashboard' : '/profile?tab=orders'}
+                    className="px-3.5 py-2 rounded-lg bg-slate-900 text-white no-underline hover:bg-slate-800"
+                  >
+                    {user?.role === 'reseller' ? 'Reseller Dashboard' : 'My Orders'}
+                  </Link>
+                ) : (
+                  <>
+                    <Link to="/register?mode=buyer" className="text-primary no-underline hover:underline">
+                      Buyer Sign Up
+                    </Link>
+                    <span className="text-slate-300">|</span>
+                    <Link to="/register?mode=reseller" className="text-slate-700 no-underline hover:underline">
+                      Sell on Dukaandar
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
