@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Building2, Mail, Phone, ShieldCheck, AlertCircle, PhoneCall, Plus, Edit2, Trash2, CheckCircle, Landmark, Check, Truck } from 'lucide-react';
+import { User, Building2, Mail, Phone, ShieldCheck, AlertCircle, PhoneCall, Plus, Edit2, Trash2, CheckCircle, Landmark, Check, Truck, QrCode, Upload } from 'lucide-react';
 import { useIfscVerification } from '@/shared/hooks/useIfscVerification';
 import Button from '@/shared/components/ui/Button';
 import { toast } from 'react-hot-toast';
@@ -57,6 +57,43 @@ const SupplierSettings: React.FC<SupplierSettingsProps> = ({ profile }) => {
   const sigCanvas = React.useRef<any>(null);
   const [signatureMode, setSignatureMode] = useState<'upload' | 'draw'>('draw');
   const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
+  const [qrUploading, setQrUploading] = useState(false);
+
+  const handlePaymentQrChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file (PNG / JPG / WebP) for your QR code');
+      return;
+    }
+    setQrUploading(true);
+    try {
+      const up = await supplierService.uploadPaymentQrFile(file);
+      await supplierService.updatePaymentQr(up.url);
+      dispatch(setSupplierProfile({ ...profile, paymentQrUrl: up.url }));
+      qc.invalidateQueries({ queryKey: ['supplierProfile'] });
+      toast.success('Payment QR code updated');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to upload Payment QR code');
+    } finally {
+      setQrUploading(false);
+    }
+  };
+
+  const handleRemovePaymentQr = async () => {
+    setQrUploading(true);
+    try {
+      await supplierService.updatePaymentQr('');
+      dispatch(setSupplierProfile({ ...profile, paymentQrUrl: '' }));
+      qc.invalidateQueries({ queryKey: ['supplierProfile'] });
+      toast.success('Payment QR code removed');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to remove QR code');
+    } finally {
+      setQrUploading(false);
+    }
+  };
 
   const updateSignatureMutation = useMutation({
     mutationFn: supplierService.updateSignature,
@@ -685,6 +722,45 @@ const SupplierSettings: React.FC<SupplierSettingsProps> = ({ profile }) => {
             <Plus size={16} /> Add Bank Account
           </button>
         )}
+
+        {/* Optional Payment QR Code */}
+        <div className="mt-6 pt-5 border-t border-[#f1f5f9]">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <QrCode size={18} className="text-primary" />
+              <h4 className="text-sm font-bold text-[#1e293b] m-0">Payment QR Code (Optional)</h4>
+            </div>
+            <span className="text-[11px] text-[#64748b] font-medium">Shown with bank details when requesting payment</span>
+          </div>
+          {profile?.paymentQrUrl ? (
+            <div className="flex items-center gap-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-[10px] p-4 max-sm:flex-col max-sm:items-start">
+              <img
+                src={profile.paymentQrUrl}
+                alt="Supplier Payment QR"
+                className="w-28 h-28 object-contain bg-white border border-[#e2e8f0] rounded-[8px] p-1.5"
+              />
+              <div className="flex flex-wrap gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#e2e8f0] rounded-[6px] text-xs font-bold text-[#334155] cursor-pointer hover:border-primary hover:text-primary">
+                  <Upload size={13} /> {qrUploading ? 'Uploading...' : 'Replace QR'}
+                  <input type="file" accept="image/*" className="hidden" onChange={handlePaymentQrChange} disabled={qrUploading} />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleRemovePaymentQr}
+                  disabled={qrUploading}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#fef2f2] border border-[#fecaca] rounded-[6px] text-xs font-bold text-[#dc2626] cursor-pointer hover:bg-[#fee2e2]"
+                >
+                  <Trash2 size={13} /> Remove QR
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 border border-dashed border-[#cbd5e1] rounded-[8px] text-xs font-bold text-[#475569] cursor-pointer hover:border-primary hover:text-primary bg-[#f8fafc]">
+              <Upload size={14} /> {qrUploading ? 'Uploading...' : 'Upload Payment QR Image (Optional)'}
+              <input type="file" accept="image/*" className="hidden" onChange={handlePaymentQrChange} disabled={qrUploading} />
+            </label>
+          )}
+        </div>
       </div>
 
       {/* Commercial Terms */}

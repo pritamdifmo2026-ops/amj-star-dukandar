@@ -304,6 +304,25 @@ const DukaandarMarketplace: React.FC = () => {
                     ))}
                   </div>
                 </div>
+                {(selectedPay === 'PREPAID' || selectedPay === 'ADVANCE') && (selectedItem.store.bankDetails?.accountNumber || selectedItem.store.paymentQrUrl) && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                    {selectedItem.store.paymentQrUrl && (
+                      <a href={selectedItem.store.paymentQrUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                        <img src={selectedItem.store.paymentQrUrl} alt="Dukaandar Payment QR" className="w-20 h-20 object-contain bg-white border border-slate-200 rounded-lg p-1" />
+                      </a>
+                    )}
+                    <div className="text-[11px] text-slate-700 leading-relaxed min-w-0">
+                      <p className="font-extrabold text-slate-900 m-0 mb-0.5">Pay {selectedItem.store.storeName} Directly</p>
+                      {selectedItem.store.bankDetails?.accountNumber && (
+                        <>
+                          <div><strong>Bank:</strong> {selectedItem.store.bankDetails.bankName} · <strong>Name:</strong> {selectedItem.store.bankDetails.accountName}</div>
+                          <div><strong>A/C:</strong> {selectedItem.store.bankDetails.accountNumber} · <strong>IFSC:</strong> {selectedItem.store.bankDetails.ifscCode}</div>
+                        </>
+                      )}
+                      {selectedItem.store.paymentQrUrl && <div className="text-[#c2410c] font-semibold">Or scan the QR code to pay</div>}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <input type="text" value={addr.name} onChange={(e) => setAddr((a) => ({ ...a, name: e.target.value }))} placeholder="Full Name *" className="px-3 py-2 border border-gray-200 rounded-lg text-sm" />

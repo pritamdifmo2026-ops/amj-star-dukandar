@@ -818,6 +818,25 @@ const PublicStorefront: React.FC = () => {
                     </p>
                   )}
                 </div>
+                {(orderPayOpt === 'PREPAID' || orderPayOpt === 'ADVANCE') && (store?.bankDetails?.accountNumber || store?.paymentQrUrl) && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                    {store?.paymentQrUrl && (
+                      <a href={store.paymentQrUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                        <img src={store.paymentQrUrl} alt={`${storeName} Payment QR`} className="w-20 h-20 object-contain bg-white border border-slate-200 rounded-lg p-1" />
+                      </a>
+                    )}
+                    <div className="text-[11px] text-slate-700 leading-relaxed min-w-0">
+                      <p className="font-extrabold text-slate-900 m-0 mb-0.5">Pay {storeName} Directly</p>
+                      {store.bankDetails?.accountNumber && (
+                        <>
+                          <div><strong>Bank:</strong> {store.bankDetails.bankName} · <strong>Name:</strong> {store.bankDetails.accountName}</div>
+                          <div><strong>A/C:</strong> {store.bankDetails.accountNumber} · <strong>IFSC:</strong> {store.bankDetails.ifscCode}</div>
+                        </>
+                      )}
+                      {store.paymentQrUrl && <div className="text-[#c2410c] font-semibold">Or scan the QR code to pay</div>}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-gray-600 block mb-1">Full Name *</label>

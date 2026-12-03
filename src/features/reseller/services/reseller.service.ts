@@ -26,6 +26,7 @@ export interface ResellerProfile {
   accountNumber?: string;
   ifscCode?: string;
   bankName?: string;
+  paymentQrUrl?: string;
   panNumber?: string;
   gstNumber?: string;
   kyc?: {
@@ -89,6 +90,13 @@ export interface PublicStoreData {
     profileImage?: string;
     storefront?: StorefrontSettings;
     buyerPaymentOptions?: BuyerPaymentOptions;
+    paymentQrUrl?: string;
+    bankDetails?: {
+      accountName?: string;
+      accountNumber?: string;
+      ifscCode?: string;
+      bankName?: string;
+    };
     city?: string;
     state?: string;
     country?: string;
@@ -173,6 +181,13 @@ const resellerService = {
           city?: string;
           state?: string;
           themeColor?: string;
+          paymentQrUrl?: string;
+          bankDetails?: {
+            accountName?: string;
+            accountNumber?: string;
+            ifscCode?: string;
+            bankName?: string;
+          };
           buyerPaymentOptions: BuyerPaymentOptions;
         };
       }>;

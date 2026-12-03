@@ -172,6 +172,21 @@ const supplierService = {
     return response.data;
   },
 
+  uploadPaymentQrFile: async (file: File): Promise<{ url: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post('/supplier/upload-doc', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return response.data;
+  },
+
+  updatePaymentQr: async (paymentQrUrl: string) => {
+    const response = await apiClient.patch('/supplier/payment-qr', { paymentQrUrl });
+    return response.data;
+  },
+
   getShippingZones: async () => {
     const response = await apiClient.get('/supplier/shipping-zones');
     return response.data;

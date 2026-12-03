@@ -2863,6 +2863,28 @@ const ChatInbox: React.FC = () => {
                               <div className={`absolute top-0 left-0 w-1 h-full ${badgeColor}`}></div>
                               <p className={`text-[11px] font-bold ${textColor} uppercase tracking-wide m-0 mb-1`}>{title}</p>
                               <p className="text-sm text-[#334155] m-0 mb-3 whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                              {msg.metadata?.bankDetails?.paymentQrUrl && (
+                                <div className="mb-3 bg-white border border-black/10 rounded-[10px] p-3 flex items-center gap-3">
+                                  <a
+                                    href={msg.metadata.bankDetails.paymentQrUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="shrink-0"
+                                  >
+                                    <img
+                                      src={msg.metadata.bankDetails.paymentQrUrl}
+                                      alt="Supplier Payment QR"
+                                      className="w-24 h-24 object-contain rounded-[6px] border border-[#e2e8f0] p-1 bg-white"
+                                    />
+                                  </a>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-extrabold text-[#0f172a] m-0">Scan &amp; Pay via QR</p>
+                                    <p className="text-[11px] text-[#64748b] m-0 mt-0.5">
+                                      Scan this QR code or transfer directly using the supplier&apos;s bank details above, then upload your payment proof.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
                               {user?.role === 'buyer' && (() => {
                                 const isLatest = messages.filter(m => m.messageType === 'payment_request').pop()?._id === msg._id;
                                 const hasProof = messages.some(m => m.messageType === 'payment_proof' && new Date(m.createdAt) > new Date(msg.createdAt));
