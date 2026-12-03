@@ -323,14 +323,14 @@ const ResellerOrders: React.FC = () => {
           onClick={() => setActiveLegTab('leg2')}
           className={`px-4 py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer transition-colors ${activeLegTab === 'leg2' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
         >
-          Customer Orders (Leg 2) · {orders.length}
+          Customer Orders · {orders.length}
         </button>
         <button
           type="button"
           onClick={() => setActiveLegTab('leg1')}
           className={`px-4 py-2 rounded-lg text-xs font-extrabold border-none cursor-pointer transition-colors ${activeLegTab === 'leg1' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
         >
-          Supplier Procurement (Leg 1 · Ship-to-Reseller) · {procurementOrders.length}
+          Supplier Orders · {procurementOrders.length}
         </button>
       </div>
 
@@ -573,9 +573,13 @@ const ResellerOrders: React.FC = () => {
                         >
                           <ArrowRightLeft size={13} /> 1-Click Procure from Supplier
                         </button>
+                      ) : selected.linkedLeg1OrderId?.orderNumber ? (
+                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                          Supplier Order: {selected.linkedLeg1OrderId.orderNumber} ({selected.linkedLeg1OrderId.status})
+                        </span>
                       ) : (
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                          Leg 1: {selected.linkedLeg1OrderId.orderNumber} ({selected.linkedLeg1OrderId.status})
+                          Supplier Order Placed
                         </span>
                       )}
                     </div>
@@ -659,7 +663,7 @@ const ResellerOrders: React.FC = () => {
         <div className="fixed inset-0 bg-black/40 z-[60] flex items-center justify-center p-4" onClick={() => !actionLoading && setProcureTarget(null)}>
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-extrabold text-gray-900 m-0">1-Click Supplier Procurement (Leg 1)</h3>
+              <h3 className="text-base font-extrabold text-gray-900 m-0">Order from Supplier</h3>
               <button type="button" onClick={() => setProcureTarget(null)} className="bg-transparent border-none text-gray-400 cursor-pointer"><X size={18} /></button>
             </div>
             <p className="text-xs text-gray-600 mb-4 m-0">
