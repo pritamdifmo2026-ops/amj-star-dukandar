@@ -101,7 +101,7 @@ export const publicRoutes: RouteObject[] = [
   },
   {
     path: '/verified-manufacturers',
-    element: <VerifiedManufacturers />,
+    element: env.IS_DUKAANDAR ? <DukaandarMarketplace /> : <VerifiedManufacturers />,
   },
   {
     path: '/help/buyers',
@@ -130,15 +130,15 @@ export const publicRoutes: RouteObject[] = [
   },
   {
     path: ROUTES.PRODUCT_LIST,
-    element: <ProductList />,
+    element: env.IS_DUKAANDAR ? <DukaandarMarketplace /> : <ProductList />,
   },
   {
     path: ROUTES.PRODUCT_DETAIL,
-    element: <ProductDetail />,
+    element: env.IS_DUKAANDAR ? <DukaandarMarketplace /> : <ProductDetail />,
   },
   {
     path: '/product/:id',
-    element: <ProductDetail />,
+    element: env.IS_DUKAANDAR ? <DukaandarMarketplace /> : <ProductDetail />,
   },
   {
     path: '/products/add', // Temporarily public for testing
