@@ -73,33 +73,16 @@ const DukaandarMarketplace: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                <Link
-                  to="/dukaandar/cart"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 no-underline hover:border-primary"
-                >
-                  <ShoppingCart size={15} className="text-primary" />
-                  Cart ({cartCount})
-                </Link>
-                {isAuthenticated ? (
+              {isAuthenticated && (
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
                   <Link
                     to={user?.role === 'reseller' ? '/reseller/dashboard' : '/profile?tab=orders'}
                     className="px-3.5 py-2 rounded-lg bg-slate-900 text-white no-underline hover:bg-slate-800"
                   >
                     {user?.role === 'reseller' ? 'Reseller Dashboard' : 'My Orders'}
                   </Link>
-                ) : (
-                  <>
-                    <Link to="/register?mode=buyer" className="text-primary no-underline hover:underline">
-                      Buyer Sign Up
-                    </Link>
-                    <span className="text-slate-300">|</span>
-                    <Link to="/register?mode=reseller" className="text-slate-700 no-underline hover:underline">
-                      Sell on Dukaandar
-                    </Link>
-                  </>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Search Bar */}
