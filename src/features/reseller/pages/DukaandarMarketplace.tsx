@@ -1,37 +1,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { Search, Store, ShoppingBag, MapPin, ShoppingCart } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShoppingBag, ShoppingCart, Zap } from 'lucide-react';
+import toast from 'react-hot-toast';
 import MainLayout from '@/shared/layout/MainLayout';
-import { useAppSelector } from '@/store/hooks';
 import resellerService from '../services/reseller.service';
 import { useDukaandarCart } from '../utils/dukaandarCart';
 
 type MarketplaceItem = Awaited<ReturnType<typeof resellerService.getPublicMarketplace>>['products'][number];
-
-function paymentSummaryText(opts?: MarketplaceItem['store']['buyerPaymentOptions']): string {
-  const bpo = opts || { prepaid: true, cod: true, creditEnabled: false, creditDays: 7, advanceEnabled: false, advancePercent: 20 };
-  const parts: string[] = [];
-  if (bpo.prepaid !== false) parts.push('Prepaid');
-  if (bpo.cod !== false) parts.push('COD');
-  if (bpo.creditEnabled) parts.push(`Credit (${bpo.creditDays || 7}d)`);
-  if (bpo.advanceEnabled) parts.push(`Advance (${bpo.advancePercent || 20}%)`);
-  return parts.length > 0 ? parts.join(' · ') : 'Prepaid';
-}
+type SortKey = 'newest' | 'price_asc' | 'price_desc';
 
 const DukaandarMarketplace: React.FC = () => {
-  const { isAuthenticated, user } = useAppSelector((s) => s.auth);
-  const { totalCount: cartCount } = useDukaandarCart();
+  const navigate = useNavigate();
+  const { addItem } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 500);
-    return () => clearTimeout(t);
-  }, [search]);
+  const [sortBy, setSortBy] = useState<SortKey>('newest');
 
   useEffect(() => {
     resellerService
@@ -45,76 +30,78 @@ const DukaandarMarketplace: React.FC = () => {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return products.filter((p) => {
-      const catOk = activeCategory === 'All' || (p.category || 'General') === activeCategory;
-      const searchOk =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        (p.category || '').toLowerCase().includes(q) ||
-        p.store.storeName.toLowerCase().includes(q);
-      return catOk && searchOk;
+    const list = products.filter(
+      (p) => activeCategory === 'All' || (p.category || 'General') === activeCategory
+    );
+    if (sortBy === 'price_asc') return [...list].sort((a, b) => Number(a.price) - Number(b.price));
+    if (sortBy === 'price_desc') return [...list].sort((a, b) => Number(b.price) - Number(a.price));
+    return list;
+  }, [products, activeCategory, sortBy]);
+
+  const handleCardAction = (item: MarketplaceItem, goToCheckout: boolean) => {
+    const minQty = item.moq || 1;
+    addItem({
+      partnershipId: item.partnershipId,
+      productId: item.partnershipId,
+      name: item.name,
+      image: item.images?.[0],
+      price: item.price,
+      moq: minQty,
+      unit: item.unit || 'pcs',
+      category: item.category,
+      quantity: minQty,
+      store: item.store,
     });
-  }, [products, debouncedSearch, activeCategory]);
+    if (goToCheckout) {
+      navigate('/dukaandar/checkout');
+    } else {
+      toast.success(`Added ${minQty} ${item.unit || 'pcs'} to cart`);
+    }
+  };
 
   return (
     <MainLayout>
       <div className="min-h-screen bg-[#f8fafc] pb-12">
-        {/* Clean Marketplace Header Bar */}
-        <section className="bg-white border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-4">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 m-0">
-                  AMJSTAR Dukaandar
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-600 m-0 mt-1">
-                  Order directly from verified Dukaandar stores at fixed prices.
-                </p>
-              </div>
-
-              {isAuthenticated && user?.role === 'reseller' && (
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                  <Link
-                    to="/reseller/dashboard"
-                    className="px-3.5 py-2 rounded-lg bg-slate-900 text-white no-underline hover:bg-slate-800"
-                  >
-                    Reseller Dashboard
-                  </Link>
-                </div>
-              )}
+        {/* Template 3: Category Tabs + Sort Bar */}
+        <section className="bg-white border-b border-slate-200 sticky top-0 z-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-5 overflow-x-auto">
+              {['All', ...categories].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`py-3.5 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap bg-transparent cursor-pointer transition-colors ${
+                    activeCategory === cat
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-          </div>
 
-          {/* Category Tabs */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-5 overflow-x-auto border-t border-slate-100">
-            {['All', ...categories].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`py-3 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap bg-transparent cursor-pointer transition-colors ${
-                  activeCategory === cat
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortKey)}
+              className="text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md px-2.5 py-1.5 outline-none focus:border-primary shrink-0"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
           </div>
         </section>
 
-        {/* Product Catalog */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold text-slate-500">
-              {loading ? 'Loading products...' : `${filtered.length} ${filtered.length === 1 ? 'product' : 'products'} available`}
-            </span>
+        {/* Product Grid */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
+          <div className="mb-3 text-xs font-semibold text-slate-500">
+            {loading ? 'Loading products...' : `${filtered.length} ${filtered.length === 1 ? 'product' : 'products'}`}
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="h-72 bg-white rounded-lg border border-slate-200 animate-pulse" />
               ))}
@@ -123,19 +110,19 @@ const DukaandarMarketplace: React.FC = () => {
             <div className="bg-white rounded-lg border border-slate-200 py-14 px-4 text-center">
               <ShoppingBag size={36} className="mx-auto text-slate-300 mb-2" />
               <h2 className="text-base font-bold text-slate-900 m-0">No products found</h2>
-              <p className="text-xs text-slate-500 m-0 mt-1">Try another search keyword or category.</p>
+              <p className="text-xs text-slate-500 m-0 mt-1">Try another category.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {filtered.map((item) => (
                 <div
                   key={item.partnershipId}
-                  className="bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col hover:border-slate-300 hover:shadow-sm transition-all"
+                  className="bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow"
                 >
                   <Link
                     to={`/dukaandar/product/${item.partnershipId}`}
                     state={{ item }}
-                    className="aspect-[4/3] bg-slate-50 border-b border-slate-100 overflow-hidden block"
+                    className="aspect-square bg-slate-50 border-b border-slate-100 overflow-hidden block"
                   >
                     {item.images?.[0] ? (
                       <img src={item.images[0]} alt={item.name} className="w-full h-full object-cover" />
@@ -146,55 +133,43 @@ const DukaandarMarketplace: React.FC = () => {
                     )}
                   </Link>
 
-                  <div className="p-4 flex flex-col flex-1 gap-2">
-                    <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      {item.category || 'General'}
-                    </div>
-
+                  <div className="p-3 sm:p-4 flex flex-col flex-1 gap-1.5">
                     <Link
                       to={`/dukaandar/product/${item.partnershipId}`}
                       state={{ item }}
-                      className="text-sm font-bold text-slate-900 m-0 line-clamp-2 no-underline hover:text-primary block"
+                      className="text-xs sm:text-sm font-bold text-slate-900 m-0 line-clamp-2 no-underline hover:text-primary block"
                     >
                       {item.name}
                     </Link>
 
-                    <Link
-                      to={`/store/${item.store.storeSlug}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 no-underline hover:text-primary w-fit"
-                    >
-                      <Store size={12} />
-                      <span className="truncate">{item.store.storeName}</span>
-                      {item.store.city && (
-                        <span className="text-slate-400 inline-flex items-center gap-0.5">
-                          · <MapPin size={10} /> {item.store.city}
-                        </span>
-                      )}
-                    </Link>
-
-                    <div className="mt-1 pt-2 border-t border-slate-100 flex items-baseline justify-between gap-2">
+                    <div className="mt-1 flex items-baseline justify-between gap-1">
                       <div>
-                        <span className="text-lg font-extrabold text-slate-900">
+                        <span className="text-base sm:text-lg font-extrabold text-slate-900">
                           ₹{Number(item.price).toLocaleString('en-IN')}
                         </span>
-                        <span className="text-xs text-slate-500"> / {item.unit || 'unit'}</span>
+                        <span className="text-[11px] text-slate-500"> / {item.unit || 'unit'}</span>
                       </div>
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        MOQ: {item.moq || 1}
+                      <span className="text-[11px] font-medium text-slate-500">
+                        MOQ {item.moq || 1}
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-slate-500">
-                      {paymentSummaryText(item.store.buyerPaymentOptions)}
+                    <div className="mt-auto pt-2.5 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCardAction(item, false)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 rounded-md border border-slate-300 bg-white text-slate-900 text-[11px] sm:text-xs font-bold cursor-pointer hover:border-primary hover:text-primary"
+                      >
+                        <ShoppingCart size={13} /> Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCardAction(item, true)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 rounded-md border-none bg-primary text-white text-[11px] sm:text-xs font-bold cursor-pointer hover:opacity-95"
+                      >
+                        <Zap size={13} /> Buy Now
+                      </button>
                     </div>
-
-                    <Link
-                      to={`/dukaandar/product/${item.partnershipId}`}
-                      state={{ item }}
-                      className="mt-auto block text-center py-2 rounded-lg bg-primary text-white text-xs font-bold no-underline hover:opacity-95"
-                    >
-                      View &amp; Buy
-                    </Link>
                   </div>
                 </div>
               ))}

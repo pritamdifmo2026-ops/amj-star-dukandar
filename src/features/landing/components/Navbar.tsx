@@ -154,7 +154,7 @@ const Navbar: React.FC = () => {
               {!isAuth && (
                 <>
                   {env.IS_DUKAANDAR ? (
-                    <a href={`${env.MAIN_SITE_URL}/register?mode=supplier`} className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</a>
+                    <a href={`${window.location.protocol}//${window.location.host.replace(/^dukaandar\./, '')}/register?mode=supplier`} className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</a>
                   ) : (
                     <Link to="/register?mode=supplier" className="text-[9px] text-body no-underline hover:text-primary">Sell on AMJSTAR</Link>
                   )}
