@@ -18,6 +18,8 @@ const ResellerStorefront: React.FC = () => {
 
   // Storefront appearance & buyer payment settings
   const [bannerImage, setBannerImage] = useState(profile?.storefront?.bannerImage || '');
+  const [logoImage, setLogoImage] = useState(profile?.profileImage || '');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [themeColor, setThemeColor] = useState(profile?.storefront?.themeColor || '#e65c00');
   const [announcement, setAnnouncement] = useState(profile?.storefront?.announcement || '');
   const [buyerPayOpts, setBuyerPayOpts] = useState({
@@ -213,6 +215,35 @@ const ResellerStorefront: React.FC = () => {
             </div>
 
             <div className="flex flex-col gap-4">
+              <div>
+                <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">Store Logo</label>
+                <div className="flex items-center gap-3">
+                  {logoImage && (
+                    <img src={logoImage} alt="Store logo" className="w-12 h-12 rounded-[8px] object-cover border border-[#e2e8f0]" />
+                  )}
+                  <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-[#cbd5e1] rounded-[8px] text-xs font-semibold text-[#64748b] cursor-pointer hover:border-primary hover:text-primary transition-colors">
+                    <Upload size={14} /> {uploadingLogo ? 'Uploading...' : logoImage ? 'Replace Logo' : 'Upload Logo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingLogo}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadingLogo(true);
+                        try {
+                          const data = await resellerService.uploadDoc(file);
+                          setLogoImage(data.url);
+                          await resellerService.updateProfile({ profileImage: data.url });
+                        } catch {}
+                        finally { setUploadingLogo(false); }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
               <div>
                 <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">Banner Image</label>
                 {bannerImage ? (

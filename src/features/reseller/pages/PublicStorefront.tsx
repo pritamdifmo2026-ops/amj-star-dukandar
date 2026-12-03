@@ -330,6 +330,27 @@ const PublicStorefront: React.FC = () => {
     );
   }
 
+  useEffect(() => {
+    if (!store) return;
+    const title = `${store.storeName} — AMJSTAR Dukaandar`;
+    const desc = store.storefront?.announcement || store.profileDescription || `Shop directly from ${store.storeName} on AMJSTAR Dukaandar.`;
+    const ogImg = store.storefront?.bannerImage || store.profileImage || '';
+    document.title = title;
+    const setMeta = (prop: string, val: string) => {
+      if (!val) return;
+      let el = document.querySelector(`meta[property="${prop}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute('property', prop);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', val);
+    };
+    setMeta('og:title', title);
+    setMeta('og:description', desc);
+    setMeta('og:image', ogImg);
+  }, [store]);
+
   const initials = storeName.split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase() || 'RS';
   const location = [store.city, store.state].filter(Boolean).join(', ');
   const yearsActive = store.createdAt ? `${new Date().getFullYear() - new Date(store.createdAt).getFullYear()} yrs` : null;
