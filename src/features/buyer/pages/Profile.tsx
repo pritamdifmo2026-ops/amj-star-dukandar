@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
+import env from '@/config/env';
 import { toast } from 'react-hot-toast';
 import { useSearchParams, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import {
@@ -486,10 +487,10 @@ const Profile: React.FC = () => {
 
   const menuItems = [
     { id: 'overview', label: 'Account Overview', icon: User },
-    { id: 'requirements', label: 'My Requirements', icon: ClipboardList, badge: requirementsCount },
+    ...(!env.IS_DUKAANDAR ? [{ id: 'requirements', label: 'My Requirements', icon: ClipboardList, badge: requirementsCount }] : []),
     { id: 'orders', label: 'My Orders', icon: Package, badge: orderCount },
     { id: 'cart', label: 'My Cart', icon: ShoppingCart, badge: cartItems.length },
-    { id: 'messages', label: 'Enquiries', icon: MessageCircle, badge: totalUnread },
+    ...(!env.IS_DUKAANDAR ? [{ id: 'messages', label: 'Enquiries', icon: MessageCircle, badge: totalUnread }] : []),
     { id: 'wishlist', label: 'Wishlist', icon: Heart, badge: wishlistItems.length },
     { id: 'addresses', label: 'Addresses', icon: MapPin },
 
@@ -771,7 +772,7 @@ const Profile: React.FC = () => {
             </>
           )}
 
-          {activeTab === 'requirements' && (
+          {!env.IS_DUKAANDAR && activeTab === 'requirements' && (
             <div className="p-6">
               <MyRequirementsList />
             </div>
@@ -802,7 +803,7 @@ const Profile: React.FC = () => {
             </div>
           )}
 
-          {activeTab === 'messages' && (
+          {!env.IS_DUKAANDAR && activeTab === 'messages' && (
             <div className="h-full">
               <ChatInbox />
             </div>

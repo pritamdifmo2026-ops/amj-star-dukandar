@@ -467,7 +467,10 @@ const Register: React.FC = () => {
         <div className="flex flex-col gap-1">
           <label className="text-[12.5px] font-medium text-body">I am a</label>
           <div className="flex gap-2">
-            {(['buyer', 'supplier', 'reseller', 'partner'] as const)
+            {(env.IS_DUKAANDAR
+              ? (['buyer', 'reseller'] as const)
+              : (['buyer', 'supplier', 'reseller', 'partner'] as const)
+            )
               // Reseller signs up on the Dukaandar site now — see M7-01.
               .filter(r => r !== 'reseller' || env.ENABLE_RESELLER)
               .map(r => (
@@ -489,7 +492,7 @@ const Register: React.FC = () => {
                   onChange={() => handleRoleChange(r)}
                   hidden
                 />
-                {r === 'buyer' ? 'Buyer' : r === 'supplier' ? 'Supplier' : r === 'reseller' ? 'Reseller' : 'Partner'}
+                {r === 'buyer' ? 'Buyer' : r === 'supplier' ? 'Supplier' : r === 'reseller' ? 'Dukaandar' : 'Partner'}
               </label>
             ))}
           </div>

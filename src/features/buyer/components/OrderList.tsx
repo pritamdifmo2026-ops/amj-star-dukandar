@@ -324,7 +324,9 @@ const OrderList: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#34d399] animate-pulse shrink-0" />
                   {isSupplier
                     ? <span>Buyer: <strong className="text-[#475569]">{order.snapshot?.buyerName || order.buyerId?.name || 'Customer'}</strong></span>
-                    : <span>Supplier: <strong className="text-[#475569]">{order.snapshot?.supplierBusinessName || order.supplierId?.companyName || order.supplierId?.name || 'Unknown'}</strong></span>}
+                    : order.orderLeg === 'RESELLER_LEG2'
+                      ? <span>Dukaandar: <strong className="text-[#475569]">{order.dukaandarStoreName || order.snapshot?.dukaandarStoreName || 'Dukaandar Store'}</strong></span>
+                      : <span>Supplier: <strong className="text-[#475569]">{order.snapshot?.supplierBusinessName || order.supplierId?.companyName || order.supplierId?.name || 'Unknown'}</strong></span>}
                 </div>
 
                 <div className="flex items-center gap-2">

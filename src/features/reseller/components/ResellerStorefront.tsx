@@ -16,10 +16,18 @@ const ResellerStorefront: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  // Storefront appearance settings
+  // Storefront appearance & buyer payment settings
   const [bannerImage, setBannerImage] = useState(profile?.storefront?.bannerImage || '');
   const [themeColor, setThemeColor] = useState(profile?.storefront?.themeColor || '#e65c00');
   const [announcement, setAnnouncement] = useState(profile?.storefront?.announcement || '');
+  const [buyerPayOpts, setBuyerPayOpts] = useState({
+    prepaid: (profile as any)?.buyerPaymentOptions?.prepaid ?? true,
+    cod: (profile as any)?.buyerPaymentOptions?.cod ?? true,
+    creditEnabled: (profile as any)?.buyerPaymentOptions?.creditEnabled ?? false,
+    creditDays: (profile as any)?.buyerPaymentOptions?.creditDays ?? 7,
+    advanceEnabled: (profile as any)?.buyerPaymentOptions?.advanceEnabled ?? false,
+    advancePercent: (profile as any)?.buyerPaymentOptions?.advancePercent ?? 20,
+  });
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
@@ -35,7 +43,10 @@ const ResellerStorefront: React.FC = () => {
     setBannerImage(profile?.storefront?.bannerImage || '');
     setThemeColor(profile?.storefront?.themeColor || '#e65c00');
     setAnnouncement(profile?.storefront?.announcement || '');
-  }, [profile?.storefront]);
+    if ((profile as any)?.buyerPaymentOptions) {
+      setBuyerPayOpts((profile as any).buyerPaymentOptions);
+    }
+  }, [profile?.storefront, (profile as any)?.buyerPaymentOptions]);
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -51,9 +62,18 @@ const ResellerStorefront: React.FC = () => {
   const saveSettings = async () => {
     setSavingSettings(true);
     try {
-      await resellerService.updateStorefrontSettings({ bannerImage, themeColor, announcement });
+      await resellerService.updateStorefrontSettings({
+        bannerImage,
+        themeColor,
+        announcement,
+        buyerPaymentOptions: buyerPayOpts,
+      });
       if (profile) {
-        dispatch(setResellerProfile({ ...profile, storefront: { bannerImage, themeColor, announcement } }));
+        dispatch(setResellerProfile({
+          ...profile,
+          storefront: { bannerImage, themeColor, announcement },
+          buyerPaymentOptions: buyerPayOpts,
+        } as any));
       }
       setSettingsSaved(true);
       setTimeout(() => setSettingsSaved(false), 2500);
@@ -242,8 +262,72 @@ const ResellerStorefront: React.FC = () => {
                 />
               </div>
 
+              <div className="border-t border-[#eef2f6] pt-3">
+                <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-2">
+                  Payment Options Shown to Buyers (Off-Platform)
+                </label>
+                <div className="flex flex-col gap-2 text-xs text-[#334155]">
+                  <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={buyerPayOpts.prepaid}
+                      onChange={e => setBuyerPayOpts(p => ({ ...p, prepaid: e.target.checked }))}
+                    />
+                    Prepaid (UPI / Bank Transfer)
+                  </label>
+                  <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={buyerPayOpts.cod}
+                      onChange={e => setBuyerPayOpts(p => ({ ...p, cod: e.target.checked }))}
+                    />
+                    Cash on Delivery (COD)
+                  </label>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={buyerPayOpts.creditEnabled}
+                        onChange={e => setBuyerPayOpts(p => ({ ...p, creditEnabled: e.target.checked }))}
+                      />
+                      Credit in
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      disabled={!buyerPayOpts.creditEnabled}
+                      value={buyerPayOpts.creditDays}
+                      onChange={e => setBuyerPayOpts(p => ({ ...p, creditDays: Math.max(1, Number(e.target.value) || 7) }))}
+                      className="w-16 px-2 py-1 border border-[#e2e8f0] rounded text-xs disabled:bg-[#f8fafc]"
+                    />
+                    <span>days</span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={buyerPayOpts.advanceEnabled}
+                        onChange={e => setBuyerPayOpts(p => ({ ...p, advanceEnabled: e.target.checked }))}
+                      />
+                      Advance
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      disabled={!buyerPayOpts.advanceEnabled}
+                      value={buyerPayOpts.advancePercent}
+                      onChange={e => setBuyerPayOpts(p => ({ ...p, advancePercent: Math.min(99, Math.max(1, Number(e.target.value) || 20)) }))}
+                      className="w-16 px-2 py-1 border border-[#e2e8f0] rounded text-xs disabled:bg-[#f8fafc]"
+                    />
+                    <span>% upfront</span>
+                  </div>
+                </div>
+              </div>
+
               <Button onClick={saveSettings} disabled={savingSettings || uploadingBanner} className="w-full flex items-center justify-center gap-2">
-                {settingsSaved ? <><CheckCircle size={15} /> Saved!</> : savingSettings ? 'Saving...' : 'Save Layout'}
+                {settingsSaved ? <><CheckCircle size={15} /> Saved!</> : savingSettings ? 'Saving...' : 'Save Storefront & Payment Settings'}
               </Button>
             </div>
           </div>

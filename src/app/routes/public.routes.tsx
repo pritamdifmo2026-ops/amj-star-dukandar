@@ -19,6 +19,7 @@ import Addresses from '@/features/buyer/pages/Addresses';
 import About from '@/features/landing/pages/About';
 import Buyers from '@/features/landing/pages/Buyers';
 import Resellers from '@/features/landing/pages/Resellers';
+import DukaandarMarketplace from '@/features/reseller/pages/DukaandarMarketplace';
 import Suppliers from '@/features/landing/pages/Suppliers';
 import Contact from '@/features/landing/pages/Contact';
 import Terms from '@/features/landing/pages/Terms';
@@ -36,7 +37,7 @@ import Checkout from '@/features/order/pages/Checkout';
 export const publicRoutes: RouteObject[] = [
   {
     path: ROUTES.HOME,
-    element: env.IS_DUKAANDAR ? <Resellers /> : <Landing />,
+    element: env.IS_DUKAANDAR ? <DukaandarMarketplace /> : <Landing />,
   },
   {
     path: '/about',

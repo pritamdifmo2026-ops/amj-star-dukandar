@@ -345,13 +345,34 @@ const ResellerOrders: React.FC = () => {
                       <td className="px-6 py-4 text-gray-500 whitespace-nowrap">
                         {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => setSelected(order)}
-                          className="text-xs font-bold text-primary bg-none border-none cursor-pointer hover:underline"
-                        >
-                          View Details
-                        </button>
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          {order.orderLeg === 'RESELLER_LEG2' && order.status === 'pending_approval' && (
+                            <button
+                              type="button"
+                              onClick={() => handleAcceptLeg2(order)}
+                              disabled={actionLoading}
+                              className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-primary text-white border-none cursor-pointer hover:opacity-90"
+                            >
+                              Accept
+                            </button>
+                          )}
+                          {order.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed'].includes(order.status) && !order.linkedLeg1OrderId && (
+                            <button
+                              type="button"
+                              onClick={() => openProcureModal(order)}
+                              className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
+                            >
+                              Order from Supplier
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setSelected(order)}
+                            className="text-xs font-bold text-primary bg-none border-none cursor-pointer hover:underline"
+                          >
+                            View Details
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

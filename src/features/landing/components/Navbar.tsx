@@ -220,23 +220,39 @@ const Navbar: React.FC = () => {
                   <Link to="/about" className={`${navLinkCls} flex items-center gap-1`}>
                     <Info size={12} /> About
                   </Link>
-                  <Link to={ROUTES.BUYERS} className={`${navLinkCls} flex items-center gap-1`}>
-                    <ShoppingBag size={12} /> For Buyers
-                  </Link>
-                  <a
-                    href={`${env.DUKAANDAR_URL}/register`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${navLinkCls} flex items-center gap-1`}
-                  >
-                    <RefreshCw size={12} /> Join as a Reseller
-                  </a>
-                  <Link to={ROUTES.SUPPLIERS} className={`${navLinkCls} flex items-center gap-1`}>
-                    <Factory size={12} /> For Suppliers
-                  </Link>
-                  <Link to="/register?mode=partner" className={`${navLinkCls} flex items-center gap-1 text-indigo-600 font-bold hover:text-indigo-700`}>
-                    <Handshake size={12} /> Partner Program
-                  </Link>
+                  {env.IS_DUKAANDAR ? (
+                    <>
+                      <Link to={ROUTES.HOME} className={`${navLinkCls} flex items-center gap-1`}>
+                        <ShoppingBag size={12} /> Shop Dukaandar
+                      </Link>
+                      <Link to="/register?mode=buyer" className={`${navLinkCls} flex items-center gap-1`}>
+                        <User size={12} /> Buyer Signup
+                      </Link>
+                      <Link to="/register?mode=reseller" className={`${navLinkCls} flex items-center gap-1 text-[#06b6d4] font-bold`}>
+                        <Store size={12} /> Become a Dukaandar
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link to={ROUTES.BUYERS} className={`${navLinkCls} flex items-center gap-1`}>
+                        <ShoppingBag size={12} /> For Buyers
+                      </Link>
+                      <a
+                        href={`${env.DUKAANDAR_URL}/register`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${navLinkCls} flex items-center gap-1`}
+                      >
+                        <RefreshCw size={12} /> Join as a Reseller
+                      </a>
+                      <Link to={ROUTES.SUPPLIERS} className={`${navLinkCls} flex items-center gap-1`}>
+                        <Factory size={12} /> For Suppliers
+                      </Link>
+                      <Link to="/register?mode=partner" className={`${navLinkCls} flex items-center gap-1 text-indigo-600 font-bold hover:text-indigo-700`}>
+                        <Handshake size={12} /> Partner Program
+                      </Link>
+                    </>
+                  )}
                   <Link
                     to="/login"
                     className="bg-heading text-white px-[20px] py-1.5 rounded-xl font-bold text-[13px] transition-all hover:opacity-90 hover:-translate-y-px ml-2 no-underline"
@@ -345,12 +361,25 @@ const Navbar: React.FC = () => {
                         <Link to="/login" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
                           <LogIn size={14} className="inline mr-2 text-primary" />Sign In
                         </Link>
-                        <Link to="/register?mode=supplier" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
-                          <Store size={14} className="inline mr-2 text-[#8b5cf6]" />Become a Supplier
-                        </Link>
-                        <Link to="/register?mode=partner" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
-                          <Handshake size={14} className="inline mr-2 text-indigo-600" />Partner Program
-                        </Link>
+                        {env.IS_DUKAANDAR ? (
+                          <>
+                            <Link to="/register?mode=buyer" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
+                              <User size={14} className="inline mr-2 text-primary" />Buyer Account Signup
+                            </Link>
+                            <Link to="/register?mode=reseller" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
+                              <Store size={14} className="inline mr-2 text-[#06b6d4]" />Become a Dukaandar
+                            </Link>
+                          </>
+                        ) : (
+                          <>
+                            <Link to="/register?mode=supplier" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
+                              <Store size={14} className="inline mr-2 text-[#8b5cf6]" />Become a Supplier
+                            </Link>
+                            <Link to="/register?mode=partner" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
+                              <Handshake size={14} className="inline mr-2 text-indigo-600" />Partner Program
+                            </Link>
+                          </>
+                        )}
                         {/* <Link to="/login?mode=reseller" className={dropdownItemCls} onClick={() => setUserMenuOpen(false)}>
                           <Truck size={14} className="inline mr-2 text-[#06b6d4]" />Reseller Sign In
                         </Link> */}
@@ -575,10 +604,20 @@ const Navbar: React.FC = () => {
                 </Link>
               ) : (
                 <>
-                  <Link to={ROUTES.BUYERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><ShoppingBag size={18} className="text-muted shrink-0" /><span>For Buyers</span></Link>
-                  <Link to={ROUTES.SUPPLIERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Store size={18} className="text-muted shrink-0" /><span>For Suppliers</span></Link>
-                  <a href={`${env.DUKAANDAR_URL}/register`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Truck size={18} className="text-muted shrink-0" /><span>Join as a Reseller</span></a>
-                  <Link to="/register?mode=partner" className="flex items-center gap-3 py-2.5 text-indigo-600 no-underline font-bold text-sm hover:text-indigo-700 transition-colors" onClick={() => setMobileOpen(false)}><Handshake size={18} className="text-indigo-600 shrink-0" /><span>Become a Partner</span></Link>
+                  {env.IS_DUKAANDAR ? (
+                    <>
+                      <Link to={ROUTES.HOME} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><ShoppingBag size={18} className="text-muted shrink-0" /><span>Shop Dukaandar</span></Link>
+                      <Link to="/register?mode=buyer" className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><User size={18} className="text-muted shrink-0" /><span>Buyer Signup</span></Link>
+                      <Link to="/register?mode=reseller" className="flex items-center gap-3 py-2.5 text-[#06b6d4] no-underline font-bold text-sm hover:opacity-80 transition-colors" onClick={() => setMobileOpen(false)}><Store size={18} className="text-[#06b6d4] shrink-0" /><span>Become a Dukaandar</span></Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link to={ROUTES.BUYERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><ShoppingBag size={18} className="text-muted shrink-0" /><span>For Buyers</span></Link>
+                      <Link to={ROUTES.SUPPLIERS} className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Store size={18} className="text-muted shrink-0" /><span>For Suppliers</span></Link>
+                      <a href={`${env.DUKAANDAR_URL}/register`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 py-2.5 text-heading no-underline font-medium text-sm hover:text-primary transition-colors" onClick={() => setMobileOpen(false)}><Truck size={18} className="text-muted shrink-0" /><span>Join as a Reseller</span></a>
+                      <Link to="/register?mode=partner" className="flex items-center gap-3 py-2.5 text-indigo-600 no-underline font-bold text-sm hover:text-indigo-700 transition-colors" onClick={() => setMobileOpen(false)}><Handshake size={18} className="text-indigo-600 shrink-0" /><span>Become a Partner</span></Link>
+                    </>
+                  )}
                   <Link
                     to="/login"
                     onClick={() => setMobileOpen(false)}
@@ -702,7 +741,7 @@ const Navbar: React.FC = () => {
                 <RefreshCw size={18} className="text-[#06b6d4]" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs sm:text-sm font-bold text-heading m-0 mb-0.5 group-hover:text-[#06b6d4] transition-colors">Help for Resellers</p>
+                <p className="text-xs sm:text-sm font-bold text-heading m-0 mb-0.5 group-hover:text-[#06b6d4] transition-colors">{env.IS_DUKAANDAR ? 'Help for Dukaandars' : 'Help for Resellers'}</p>
                 <p className="text-[11px] sm:text-xs text-body m-0 leading-normal line-clamp-2">Storefront setup, supplier partners, and lead handling.</p>
               </div>
             </Link>

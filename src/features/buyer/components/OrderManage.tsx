@@ -174,7 +174,12 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
   const buyerEmail = snap.buyerEmail || order.buyerId?.email;
   const supplierPhone = snap.supplierPhone || order.supplierId?.phone;
   const supplierEmail = order.supplierId?.email;
-  const contactName = isSupplier ? (snap.buyerName || order.buyerId?.name || 'Customer') : (snap.supplierBusinessName || order.supplierId?.companyName || order.supplierId?.name || 'Supplier');
+  const isLeg2Order = order.orderLeg === 'RESELLER_LEG2';
+  const contactName = isSupplier
+    ? (snap.buyerName || order.buyerId?.name || 'Customer')
+    : isLeg2Order
+      ? (order.dukaandarStoreName || snap.dukaandarStoreName || 'Dukaandar Store')
+      : (snap.supplierBusinessName || order.supplierId?.companyName || order.supplierId?.name || 'Supplier');
   const contactPhone = isSupplier ? buyerPhone : supplierPhone;
   const contactEmail = isSupplier ? buyerEmail : supplierEmail;
 
@@ -2693,7 +2698,7 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
                 <StarRow label="Communication" value={dimComm} onChange={setDimComm} size={16} />
                 <StarRow label="On-time Delivery" value={dimOnTime} onChange={setDimOnTime} size={16} />
               </div>
-              <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} rows={3} maxLength={500} placeholder="Any comments for the supplier? (optional)" className="w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2 text-sm outline-none focus:border-primary resize-none" />
+              <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} rows={3} maxLength={500} placeholder={`Any comments for the ${isLeg2Order ? 'Dukaandar' : 'supplier'}? (optional)`} className="w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2 text-sm outline-none focus:border-primary resize-none" />
               <div className="flex gap-3">
                 <button onClick={() => setConfirmMode('idle')} className="flex-1 py-2.5 text-sm font-bold text-[#64748b] bg-[#f1f5f9] rounded-[8px] border-none cursor-pointer">Back</button>
                 <button onClick={() => handleConfirmGood(true)} disabled={busy || rating === 0} className="flex-1 py-2.5 text-sm font-bold text-white bg-[#059669] rounded-[8px] border-none cursor-pointer disabled:opacity-50">{busy ? 'Submitting…' : 'Submit & Complete'}</button>
@@ -2703,7 +2708,44 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
           )}
 
           {/* Ticket (inline) */}
-          {confirmMode === 'ticket' && (
+          {confirmMode === 'ticket' && isLeg2Order && (
+            <div className="flex flex-col gap-3">
+              <p className="text-xs text-[#64748b] m-0">
+                Request a return directly with <strong>{contactName}</strong>. They will review and process your return.
+              </p>
+              <textarea
+                value={issueDesc}
+                onChange={e => setIssueDesc(e.target.value)}
+                rows={3}
+                placeholder="Reason for return (e.g., damaged item, wrong product)..."
+                className="w-full border border-[#e2e8f0] rounded-[8px] px-3 py-2 text-sm outline-none focus:border-primary resize-none"
+              />
+              <div className="flex gap-3">
+                <button onClick={() => setConfirmMode('idle')} className="flex-1 py-2.5 text-sm font-bold text-[#64748b] bg-[#f1f5f9] rounded-[8px] border-none cursor-pointer">Back</button>
+                <button
+                  disabled={busy || !issueDesc.trim()}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await apiClient.post(`/reseller/orders/${order._id}/return`, { action: 'request', reason: issueDesc.trim() });
+                      sync({ status: 'disputed', disputeDescription: issueDesc.trim() });
+                      toast.success('Return request sent to Dukaandar.');
+                      setConfirmMode('idle');
+                    } catch (e: any) {
+                      toast.error(e?.response?.data?.message || 'Could not request return');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="flex-1 py-2.5 text-sm font-bold text-white bg-[#dc2626] rounded-[8px] border-none cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? 'Submitting...' : 'Submit Return Request'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {confirmMode === 'ticket' && !isLeg2Order && (
             <div className="flex flex-col gap-4">
               <p className="text-xs text-[#64748b] m-0">Tell us what went wrong. Our team reviews every ticket before the supplier acts.</p>
 

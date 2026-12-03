@@ -190,6 +190,7 @@ const PublicStorefront: React.FC = () => {
   // Leg 2 Checkout modal state
   const [orderProduct, setOrderProduct] = useState<StoreProduct | null>(null);
   const [orderQty, setOrderQty] = useState(1);
+  const [orderPayOpt, setOrderPayOpt] = useState<'PREPAID' | 'COD' | 'CREDIT' | 'ADVANCE'>('PREPAID');
   const [orderAddr, setOrderAddr] = useState({ name: '', phone: '', address: '', city: '', state: '', pincode: '' });
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderError, setOrderError] = useState('');
@@ -221,7 +222,18 @@ const PublicStorefront: React.FC = () => {
   const store = data?.store;
   const products = data?.products || [];
   const themeColor = store?.storefront?.themeColor || '#e65c00';
-  const storeName = store?.storeName || 'Reseller Store';
+  const storeName = store?.storeName || 'Dukaandar Store';
+
+  const buyerPayChoices = useMemo(() => {
+    const bpo = store?.buyerPaymentOptions;
+    const opts: Array<{ key: 'PREPAID' | 'COD' | 'CREDIT' | 'ADVANCE'; label: string }> = [];
+    if (!bpo || bpo.prepaid !== false) opts.push({ key: 'PREPAID', label: 'Prepaid' });
+    if (!bpo || bpo.cod !== false) opts.push({ key: 'COD', label: 'Cash on Delivery (COD)' });
+    if (bpo?.creditEnabled) opts.push({ key: 'CREDIT', label: `Credit (${bpo.creditDays || 7} days)` });
+    if (bpo?.advanceEnabled) opts.push({ key: 'ADVANCE', label: `Advance (${bpo.advancePercent || 20}%)` });
+    if (opts.length === 0) opts.push({ key: 'PREPAID', label: 'Prepaid' });
+    return opts;
+  }, [store?.buyerPaymentOptions]);
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(products.map((p: any) => p.category).filter(Boolean)));
@@ -243,6 +255,7 @@ const PublicStorefront: React.FC = () => {
   const openOrderModal = (product: StoreProduct) => {
     setOrderProduct(product);
     setOrderQty(1);
+    setOrderPayOpt(buyerPayChoices[0].key);
     setOrderError('');
     setOrderSuccessNo('');
   };
@@ -259,6 +272,7 @@ const PublicStorefront: React.FC = () => {
       const res = await resellerService.createStoreOrder(slug, {
         partnershipId: orderProduct.partnershipId,
         quantity: Math.max(1, orderQty),
+        selectedPaymentOption: orderPayOpt,
         addressSnapshot: orderAddr,
       });
       setOrderSuccessNo(res?.orderNumber || res?.orderId || 'Placed');
@@ -733,7 +747,7 @@ const PublicStorefront: React.FC = () => {
                 <button onClick={submitLead} disabled={submitting} className="w-full flex items-center justify-center gap-2 text-white py-2.5 rounded-lg font-bold cursor-pointer border-none disabled:opacity-70 mt-2" style={{ backgroundColor: themeColor }}>
                   <Send size={15} /> {submitting ? 'Sending...' : 'Send Enquiry'}
                 </button>
-                <p className="text-[10px] text-gray-400 text-center m-0">Your details are shared only with this reseller.</p>
+                <p className="text-[10px] text-gray-400 text-center m-0">Your details are shared only with {storeName}.</p>
               </div>
             )}
           </div>
@@ -779,6 +793,30 @@ const PublicStorefront: React.FC = () => {
                     <span className="text-[10px] font-bold text-slate-400 uppercase">Subtotal</span>
                     <span className="text-sm font-extrabold text-slate-900">₹{(orderProduct.price * orderQty).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-gray-600 block mb-1.5">Payment Option Accepted by {storeName}</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {buyerPayChoices.map((opt) => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setOrderPayOpt(opt.key)}
+                        className={`px-3 py-2 rounded-lg text-xs font-bold border text-left cursor-pointer transition-colors ${
+                          orderPayOpt === opt.key
+                            ? 'bg-orange-50 border-[#e65c00] text-[#c2410c]'
+                            : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  {orderPayOpt === 'ADVANCE' && store?.buyerPaymentOptions?.advancePercent && (
+                    <p className="text-[11px] text-[#c2410c] font-semibold mt-1 mb-0">
+                      Advance Payable: ₹{(((orderProduct.price * orderQty) * store.buyerPaymentOptions.advancePercent) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>

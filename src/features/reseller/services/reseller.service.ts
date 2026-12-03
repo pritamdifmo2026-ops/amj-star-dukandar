@@ -51,10 +51,20 @@ export interface ResellerProfile {
   updatedAt?: string;
 }
 
+export interface BuyerPaymentOptions {
+  prepaid: boolean;
+  cod: boolean;
+  creditEnabled: boolean;
+  creditDays: number;
+  advanceEnabled: boolean;
+  advancePercent: number;
+}
+
 export interface StorefrontSettings {
   bannerImage?: string;
   themeColor?: string;
   announcement?: string;
+  buyerPaymentOptions?: BuyerPaymentOptions;
 }
 
 export interface Lead {
@@ -78,6 +88,7 @@ export interface PublicStoreData {
     profileDescription?: string;
     profileImage?: string;
     storefront?: StorefrontSettings;
+    buyerPaymentOptions?: BuyerPaymentOptions;
     city?: string;
     state?: string;
     country?: string;
@@ -144,6 +155,31 @@ const resellerService = {
     return response.data;
   },
 
+  getPublicMarketplace: async (params?: { search?: string; category?: string }) => {
+    const response = await apiClient.get('/reseller/public/marketplace', { params });
+    return response.data as {
+      products: Array<{
+        partnershipId: string;
+        name: string;
+        description?: string;
+        price: number;
+        images: string[];
+        category?: string;
+        unit?: string;
+        moq?: number;
+        store: {
+          storeName: string;
+          storeSlug: string;
+          city?: string;
+          state?: string;
+          themeColor?: string;
+          buyerPaymentOptions: BuyerPaymentOptions;
+        };
+      }>;
+      categories: string[];
+    };
+  },
+
   getPublicStore: async (slug: string): Promise<PublicStoreData> => {
     const response = await apiClient.get(`/reseller/public/${slug}`);
     return response.data;
@@ -183,6 +219,7 @@ const resellerService = {
     payload: {
       partnershipId: string;
       quantity: number;
+      selectedPaymentOption?: 'PREPAID' | 'COD' | 'CREDIT' | 'ADVANCE';
       addressSnapshot: {
         name: string;
         phone: string;
