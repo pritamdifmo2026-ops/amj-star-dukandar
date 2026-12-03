@@ -73,13 +73,13 @@ const DukaandarMarketplace: React.FC = () => {
                 </p>
               </div>
 
-              {isAuthenticated && (
+              {isAuthenticated && user?.role === 'reseller' && (
                 <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
                   <Link
-                    to={user?.role === 'reseller' ? '/reseller/dashboard' : '/profile?tab=orders'}
+                    to="/reseller/dashboard"
                     className="px-3.5 py-2 rounded-lg bg-slate-900 text-white no-underline hover:bg-slate-800"
                   >
-                    {user?.role === 'reseller' ? 'Reseller Dashboard' : 'My Orders'}
+                    Reseller Dashboard
                   </Link>
                 </div>
               )}
