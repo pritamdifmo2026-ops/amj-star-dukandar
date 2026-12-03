@@ -12,6 +12,8 @@ import {
   X,
   CheckCircle2,
   Send,
+  Eye,
+  Tag,
 } from 'lucide-react';
 import resellerService from '../services/reseller.service';
 import apiClient from '@/api/client';
@@ -27,19 +29,35 @@ interface EligibleSupplier {
   businessName: string;
   city?: string;
   state?: string;
+  phone?: string;
+  email?: string;
+  userName?: string;
   categories: string[];
   products: any[];
 }
 
+function getPriceCap(prod: any): number {
+  const base = Number(prod?.basePrice || 0);
+  const mrp = Number(prod?.mrp || 0);
+  const cap = Number(prod?.resellerMaxPrice || 0);
+  if (mrp > 0 && cap > 0) return Math.min(mrp, cap);
+  if (mrp > 0) return mrp;
+  if (cap > 0) return cap;
+  return Math.round(base * 1.5 * 100) / 100;
+}
+
 const ResellerSupplierPartners: React.FC = () => {
   const [activeTab, setActiveTab] = useState<PartnerTab>('accepted');
-  const [requests, setRequests] = useState<any[]>([]);
+  const [supplierPartnerships, setSupplierPartnerships] = useState<any[]>([]);
+  const [productRequests, setProductRequests] = useState<any[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedSupplier, setSelectedSupplier] = useState<EligibleSupplier | null>(null);
-  const [requestingProductId, setRequestingProductId] = useState<string | null>(null);
+  const [modalMode, setModalMode] = useState<'preview' | 'list'>('preview');
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
@@ -49,11 +67,12 @@ const ResellerSupplierPartners: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [reqData, catRes] = await Promise.all([
-        resellerService.getRequests(),
+      const [supData, catRes] = await Promise.all([
+        resellerService.getMySupplierPartnerships(),
         apiClient.get('/partnership/catalog'),
       ]);
-      setRequests(reqData.requests || []);
+      setSupplierPartnerships(supData.supplierPartnerships || []);
+      setProductRequests(supData.requests || []);
       setCatalogProducts(catRes.data?.products || []);
     } catch (err: any) {
       console.error('Failed to load supplier partnerships data', err);
@@ -63,39 +82,28 @@ const ResellerSupplierPartners: React.FC = () => {
     }
   };
 
-  // Map productId -> request status ('APPROVED' | 'PENDING' | 'REJECTED')
-  const requestStatusByProduct = useMemo(() => {
-    const map = new Map<string, string>();
-    requests.forEach((r: any) => {
-      const pid = r.product?._id || r.productId;
-      if (pid) map.set(String(pid), r.status);
-    });
-    return map;
-  }, [requests]);
-
-  // Tab 1: Accepted Partners
-  const acceptedPartners = useMemo(() => {
-    const approved = requests.filter((r: any) => r.status === 'APPROVED' && r.supplier && r.product);
-    const supplierMap = new Map<string, any>();
-    approved.forEach((req: any) => {
-      const sid = String(req.supplier._id);
-      if (!supplierMap.has(sid)) {
-        supplierMap.set(sid, {
-          ...req.supplier,
-          products: [req.product.name],
-          joinedAt: req.respondedAt || req.createdAt,
-        });
-      } else {
-        const existing = supplierMap.get(sid);
-        if (!existing.products.includes(req.product.name)) {
-          existing.products.push(req.product.name);
-        }
+  // Listed product map: productId -> Partnership record (APPROVED)
+  const listedProductMap = useMemo(() => {
+    const map = new Map<string, any>();
+    productRequests.forEach((r: any) => {
+      if (r.status === 'APPROVED' && (r.product?._id || r.productId)) {
+        map.set(String(r.product?._id || r.productId), r);
       }
     });
-    return Array.from(supplierMap.values());
-  }, [requests]);
+    return map;
+  }, [productRequests]);
 
-  // Tab 2: All Resell-Eligible Suppliers grouped from getResellableCatalog
+  // Map supplierId -> status from SupplierPartnership
+  const supplierStatusMap = useMemo(() => {
+    const map = new Map<string, any>();
+    supplierPartnerships.forEach((sp: any) => {
+      const sid = String(sp.supplier?._id || sp.supplier);
+      if (sid) map.set(sid, sp);
+    });
+    return map;
+  }, [supplierPartnerships]);
+
+  // All resell-eligible suppliers grouped from getResellableCatalog
   const eligibleSuppliers = useMemo<EligibleSupplier[]>(() => {
     const map = new Map<string, EligibleSupplier>();
     catalogProducts.forEach((prod: any) => {
@@ -122,17 +130,68 @@ const ResellerSupplierPartners: React.FC = () => {
     return Array.from(map.values());
   }, [catalogProducts]);
 
+  // Tab 1: Accepted Partners (SupplierPartnership APPROVED OR legacy per-product APPROVED)
+  const acceptedPartners = useMemo(() => {
+    const map = new Map<string, any>();
+
+    supplierPartnerships
+      .filter((sp: any) => sp.status === 'APPROVED' && sp.supplier)
+      .forEach((sp: any) => {
+        const sid = String(sp.supplier._id);
+        const catSup = eligibleSuppliers.find((e) => e._id === sid);
+        const allProds = catSup?.products || [];
+        const liveProds = allProds.filter((p: any) => listedProductMap.get(String(p._id))?.visible !== false && listedProductMap.has(String(p._id)));
+        map.set(sid, {
+          ...sp.supplier,
+          _id: sid,
+          joinedAt: sp.respondedAt || sp.createdAt,
+          resellerPaymentOptions: sp.resellerPaymentOptions || ['PREPAID'],
+          eligibleProducts: allProds,
+          liveProducts: liveProds,
+        });
+      });
+
+    // Merge legacy per-product approved partners if not already in SupplierPartnership
+    productRequests
+      .filter((r: any) => r.status === 'APPROVED' && r.supplier && r.product)
+      .forEach((req: any) => {
+        const sid = String(req.supplier._id);
+        if (!map.has(sid)) {
+          const catSup = eligibleSuppliers.find((e) => e._id === sid);
+          const allProds = catSup?.products || [req.product];
+          const liveProds = allProds.filter((p: any) => listedProductMap.has(String(p._id)) && listedProductMap.get(String(p._id))?.visible !== false);
+          map.set(sid, {
+            ...req.supplier,
+            _id: sid,
+            joinedAt: req.respondedAt || req.createdAt,
+            resellerPaymentOptions: req.resellerPaymentOptions || ['PREPAID'],
+            eligibleProducts: allProds,
+            liveProducts: liveProds,
+          });
+        }
+      });
+
+    return Array.from(map.values());
+  }, [supplierPartnerships, productRequests, eligibleSuppliers, listedProductMap]);
+
+  const acceptedIdSet = useMemo(() => new Set(acceptedPartners.map((p) => p._id)), [acceptedPartners]);
+
+  // Tab 3: Pending Requests (both Supplier-level & legacy product-level)
+  const pendingRequests = useMemo(() => {
+    const supPending = supplierPartnerships
+      .filter((sp: any) => sp.status === 'PENDING')
+      .map((sp: any) => ({ ...sp, isSupplierLevel: true }));
+    const prodPending = productRequests
+      .filter((r: any) => r.status === 'PENDING')
+      .map((r: any) => ({ ...r, isSupplierLevel: false }));
+    return [...supPending, ...prodPending];
+  }, [supplierPartnerships, productRequests]);
+
   const allCategories = useMemo(() => {
     const set = new Set<string>();
     eligibleSuppliers.forEach((s) => s.categories.forEach((c) => set.add(c)));
     return Array.from(set).sort();
   }, [eligibleSuppliers]);
-
-  // Tab 3: Pending Requests
-  const pendingRequests = useMemo(
-    () => requests.filter((r: any) => r.status === 'PENDING'),
-    [requests]
-  );
 
   // Filtered lists per tab
   const filteredAccepted = useMemo(() => {
@@ -169,21 +228,61 @@ const ResellerSupplierPartners: React.FC = () => {
     );
   }, [pendingRequests, searchTerm]);
 
-  const handleSendRequest = async (productId: string) => {
-    setRequestingProductId(productId);
+  const openSupplierProductsModal = (sup: EligibleSupplier, mode: 'preview' | 'list') => {
+    const drafts: Record<string, string> = {};
+    sup.products.forEach((prod: any) => {
+      const existing = listedProductMap.get(String(prod._id));
+      drafts[prod._id] = String(existing?.sellingPrice || prod.basePrice || 0);
+    });
+    setPriceDrafts(drafts);
+    setModalMode(mode);
+    setSelectedSupplier(sup);
+  };
+
+  const handleSendSupplierRequest = async (supplierId: string) => {
+    setBusyId(supplierId);
     setFeedback(null);
     try {
-      await resellerService.requestProduct(productId);
-      setFeedback({ type: 'success', message: 'Partnership request sent to supplier!' });
-      const reqData = await resellerService.getRequests();
-      setRequests(reqData.requests || []);
+      await resellerService.requestSupplierPartnership(supplierId);
+      setFeedback({ type: 'success', message: 'Partnership request sent to supplier! Track it under Pending Requests.' });
+      await fetchData();
     } catch (err: any) {
       setFeedback({
         type: 'error',
         message: err?.response?.data?.message || 'Could not send partnership request.',
       });
     } finally {
-      setRequestingProductId(null);
+      setBusyId(null);
+    }
+  };
+
+  const handleListProduct = async (prod: any) => {
+    const raw = Number(priceDrafts[prod._id] ?? prod.basePrice);
+    const base = Number(prod.basePrice || 0);
+    const cap = getPriceCap(prod);
+
+    if (Number.isNaN(raw) || raw < base) {
+      setFeedback({ type: 'error', message: `Selling price must be at least supplier base price (₹${base}).` });
+      return;
+    }
+    if (cap > 0 && raw > cap) {
+      setFeedback({ type: 'error', message: `Selling price (₹${raw}) cannot exceed MRP / maximum cap (₹${cap}).` });
+      return;
+    }
+
+    setBusyId(prod._id);
+    setFeedback(null);
+    try {
+      await resellerService.listProductToStorefront(prod._id, raw);
+      setFeedback({ type: 'success', message: `"${prod.name}" is now Live on your Storefront at ₹${raw}!` });
+      await fetchData();
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.response?.data?.message || 'Could not list product on storefront.',
+      });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -194,7 +293,7 @@ const ResellerSupplierPartners: React.FC = () => {
         <div>
           <h2 className="text-2xl font-extrabold text-[#0f172a] m-0 mb-1">Supplier Partnerships</h2>
           <p className="text-sm text-[#64748b] m-0">
-            Manage accepted partners, discover resell-eligible suppliers, and track pending requests.
+            Request partnership with resell-eligible suppliers, choose products once accepted, and set storefront prices within MRP.
           </p>
         </div>
 
@@ -290,7 +389,7 @@ const ResellerSupplierPartners: React.FC = () => {
           }`}
         >
           <span>{feedback.message}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="text-current opacity-70 hover:opacity-100">
+          <button type="button" onClick={() => setFeedback(null)} className="text-current opacity-70 hover:opacity-100 border-none bg-transparent cursor-pointer">
             <X size={16} />
           </button>
         </div>
@@ -306,7 +405,7 @@ const ResellerSupplierPartners: React.FC = () => {
             <p className="text-sm m-0">
               {searchTerm
                 ? 'Try adjusting your search.'
-                : 'Switch to "Request New" to browse resell-eligible suppliers and send requests.'}
+                : 'Switch to "Request New" to partner with resell-eligible suppliers.'}
             </p>
           </div>
         ) : (
@@ -315,7 +414,7 @@ const ResellerSupplierPartners: React.FC = () => {
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    {['Supplier', 'Contact Info', 'Approved Products', 'Partner Since', 'Actions'].map((h) => (
+                    {['Supplier', 'Contact & Terms', 'Live in Storefront', 'Partner Since', 'Actions'].map((h) => (
                       <th key={h} className={thCls}>
                         {h}
                       </th>
@@ -323,54 +422,77 @@ const ResellerSupplierPartners: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAccepted.map((partner) => (
-                    <tr key={partner._id} className="hover:bg-[#fafbfc]">
-                      <td className={tdCls}>
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-[#fff7ed] rounded-[8px] flex items-center justify-center text-primary shrink-0">
-                            <Building size={18} />
+                  {filteredAccepted.map((partner) => {
+                    const supObj: EligibleSupplier = {
+                      _id: partner._id,
+                      businessName: partner.businessName,
+                      city: partner.city,
+                      state: partner.state,
+                      categories: [],
+                      products: partner.eligibleProducts || [],
+                    };
+                    return (
+                      <tr key={partner._id} className="hover:bg-[#fafbfc]">
+                        <td className={tdCls}>
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-[#fff7ed] rounded-[8px] flex items-center justify-center text-primary shrink-0">
+                              <Building size={18} />
+                            </div>
+                            <div>
+                              <strong className="text-[#0f172a] block text-sm">{partner.businessName}</strong>
+                              <p className="text-xs text-[#64748b] m-0">
+                                {[partner.city, partner.state].filter(Boolean).join(', ') || 'Authorized Supplier'}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <strong className="text-[#0f172a] block text-sm">{partner.businessName}</strong>
-                            <p className="text-xs text-[#64748b] m-0">
-                              {partner.userId?.name || 'Authorized Supplier'}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={tdCls}>
-                        <div className="flex flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5 text-xs text-[#475569]">
-                            <Phone size={12} /> {partner.phone || 'N/A'}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-xs text-[#475569]">
-                            <Mail size={12} /> {partner.userId?.email || 'N/A'}
-                          </div>
-                        </div>
-                      </td>
-                      <td className={tdCls}>
-                        <div className="flex flex-wrap gap-1.5">
-                          {partner.products.map((p: string, idx: number) => (
-                            <span
-                              key={idx}
-                              className="text-[10px] bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa] px-2 py-0.5 rounded-full font-semibold"
-                            >
-                              {p}
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex flex-col gap-1">
+                            {(partner.phone || partner.userId?.phone) && (
+                              <div className="flex items-center gap-1.5 text-xs text-[#475569]">
+                                <Phone size={12} /> {partner.phone || partner.userId?.phone}
+                              </div>
+                            )}
+                            {partner.userId?.email && (
+                              <div className="flex items-center gap-1.5 text-xs text-[#475569]">
+                                <Mail size={12} /> {partner.userId.email}
+                              </div>
+                            )}
+                            <span className="text-[11px] font-semibold text-[#c2410c]">
+                              Terms: {(partner.resellerPaymentOptions || ['PREPAID']).join(', ')}
                             </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className={tdCls}>{new Date(partner.joinedAt).toLocaleDateString()}</td>
-                      <td className={tdCls}>
-                        <a
-                          href={`tel:${partner.phone}`}
-                          className="flex items-center gap-1.5 text-xs font-bold text-primary no-underline hover:underline"
-                        >
-                          <Phone size={13} /> Call Supplier
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
+                          </div>
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex flex-wrap gap-1.5 items-center">
+                            <span className="text-xs font-bold text-[#059669] bg-[#ecfdf5] border border-[#a7f3d0] px-2 py-0.5 rounded-full">
+                              {partner.liveProducts.length} / {partner.eligibleProducts.length} Live
+                            </span>
+                            {partner.liveProducts.slice(0, 2).map((p: any) => (
+                              <span
+                                key={p._id}
+                                className="text-[10px] bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa] px-2 py-0.5 rounded-full font-semibold"
+                              >
+                                {p.name}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className={tdCls}>
+                          {partner.joinedAt ? new Date(partner.joinedAt).toLocaleDateString() : '—'}
+                        </td>
+                        <td className={tdCls}>
+                          <button
+                            type="button"
+                            onClick={() => openSupplierProductsModal(supObj, 'list')}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-primary text-white text-xs font-bold border-none cursor-pointer hover:opacity-95"
+                          >
+                            <Tag size={13} /> Choose &amp; List Products
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -385,56 +507,81 @@ const ResellerSupplierPartners: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredEligibleSuppliers.map((sup) => (
-              <div
-                key={sup._id}
-                className="bg-white rounded-[12px] border border-[#eef2f6] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-4 hover:border-primary/40 transition-colors"
-              >
-                <div>
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="w-10 h-10 bg-[#fff7ed] rounded-[8px] flex items-center justify-center text-primary shrink-0">
-                      <Building size={18} />
+            {filteredEligibleSuppliers.map((sup) => {
+              const supStatus = supplierStatusMap.get(sup._id)?.status;
+              const isAccepted = acceptedIdSet.has(sup._id) || supStatus === 'APPROVED';
+              const isPending = supStatus === 'PENDING';
+              return (
+                <div
+                  key={sup._id}
+                  className="bg-white rounded-[12px] border border-[#eef2f6] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between gap-4 hover:border-primary/40 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-start gap-3 mb-3">
+                      <div className="w-10 h-10 bg-[#fff7ed] rounded-[8px] flex items-center justify-center text-primary shrink-0">
+                        <Building size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-[#0f172a] m-0 truncate">{sup.businessName}</h3>
+                        {(sup.city || sup.state) && (
+                          <p className="text-xs text-[#64748b] m-0 mt-0.5 flex items-center gap-1">
+                            <MapPin size={12} /> {[sup.city, sup.state].filter(Boolean).join(', ')}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold text-[#0f172a] m-0 truncate">{sup.businessName}</h3>
-                      {(sup.city || sup.state) && (
-                        <p className="text-xs text-[#64748b] m-0 mt-0.5 flex items-center gap-1">
-                          <MapPin size={12} /> {[sup.city, sup.state].filter(Boolean).join(', ')}
-                        </p>
+
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {sup.categories.slice(0, 3).map((cat) => (
+                        <span
+                          key={cat}
+                          className="text-[11px] bg-[#f8fafc] text-[#475569] border border-[#e2e8f0] px-2 py-0.5 rounded-full font-medium"
+                        >
+                          {cat}
+                        </span>
+                      ))}
+                      {sup.categories.length > 3 && (
+                        <span className="text-[11px] text-[#64748b] px-1">+{sup.categories.length - 3} more</span>
                       )}
                     </div>
+                    <span className="text-xs font-semibold text-[#475569] flex items-center gap-1.5">
+                      <Package size={14} className="text-primary" />
+                      {sup.products.length} Resellable {sup.products.length === 1 ? 'Product' : 'Products'}
+                    </span>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {sup.categories.slice(0, 3).map((cat) => (
-                      <span
-                        key={cat}
-                        className="text-[11px] bg-[#f8fafc] text-[#475569] border border-[#e2e8f0] px-2 py-0.5 rounded-full font-medium"
-                      >
-                        {cat}
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f1f5f9]">
+                    <button
+                      type="button"
+                      onClick={() => openSupplierProductsModal(sup, isAccepted ? 'list' : 'preview')}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-[8px] bg-[#f8fafc] text-[#334155] border border-[#e2e8f0] text-xs font-bold hover:bg-[#f1f5f9] cursor-pointer"
+                    >
+                      <Eye size={13} /> {isAccepted ? 'List Products' : 'View Products'}
+                    </button>
+
+                    {isAccepted ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-[8px] bg-[#ecfdf5] text-[#065f46]">
+                        <CheckCircle2 size={14} /> Partnered
                       </span>
-                    ))}
-                    {sup.categories.length > 3 && (
-                      <span className="text-[11px] text-[#64748b] px-1">+{sup.categories.length - 3} more</span>
+                    ) : isPending ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-[8px] bg-[#fff7ed] text-[#c2410c]">
+                        <Clock size={14} /> Request Pending
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyId === sup._id}
+                        onClick={() => handleSendSupplierRequest(sup._id)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 disabled:opacity-60 cursor-pointer border-none"
+                      >
+                        <Send size={13} />
+                        {busyId === sup._id ? 'Sending...' : 'Send Request'}
+                      </button>
                     )}
                   </div>
                 </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-[#f1f5f9]">
-                  <span className="text-xs font-semibold text-[#475569] flex items-center gap-1.5">
-                    <Package size={14} className="text-primary" />
-                    {sup.products.length} Resellable {sup.products.length === 1 ? 'Product' : 'Products'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSupplier(sup)}
-                    className="px-3.5 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 transition-opacity cursor-pointer border-none"
-                  >
-                    View Products
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : filteredPending.length === 0 ? (
@@ -449,7 +596,7 @@ const ResellerSupplierPartners: React.FC = () => {
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  {['Supplier', 'Product', 'Requested On', 'Status'].map((h) => (
+                  {['Supplier', 'Scope', 'Requested On', 'Status'].map((h) => (
                     <th key={h} className={thCls}>
                       {h}
                     </th>
@@ -464,9 +611,17 @@ const ResellerSupplierPartners: React.FC = () => {
                         {req.supplier?.businessName || 'Supplier'}
                       </strong>
                     </td>
-                    <td className={tdCls}>{req.product?.name || 'Product'}</td>
                     <td className={tdCls}>
-                      {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : '—'}
+                      {req.isSupplierLevel ? (
+                        <span className="text-xs font-semibold text-[#475569]">Full Resellable Catalog Partnership</span>
+                      ) : (
+                        req.product?.name || 'Product'
+                      )}
+                    </td>
+                    <td className={tdCls}>
+                      {req.requestedAt || req.createdAt
+                        ? new Date(req.requestedAt || req.createdAt).toLocaleDateString()
+                        : '—'}
                     </td>
                     <td className={tdCls}>
                       <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa]">
@@ -481,17 +636,19 @@ const ResellerSupplierPartners: React.FC = () => {
         </div>
       )}
 
-      {/* Supplier Products Modal */}
+      {/* Supplier Products Modal (Preview OR List with MRP Cap Validation) */}
       {selectedSupplier && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[14px] max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+          <div className="bg-white rounded-[14px] max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
             <div className="px-6 py-4 border-b border-[#f1f5f9] flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-extrabold text-[#0f172a] m-0">
                   {selectedSupplier.businessName}
                 </h3>
                 <p className="text-xs text-[#64748b] m-0 mt-0.5">
-                  Resell-eligible products ({selectedSupplier.products.length})
+                  {modalMode === 'list'
+                    ? `Choose products to list live on your Dukaandar storefront (${selectedSupplier.products.length} resellable)`
+                    : `Preview resell-eligible products (${selectedSupplier.products.length})`}
                 </p>
               </div>
               <button
@@ -505,13 +662,21 @@ const ResellerSupplierPartners: React.FC = () => {
 
             <div className="p-6 overflow-y-auto flex flex-col gap-3">
               {selectedSupplier.products.map((prod: any) => {
-                const status = requestStatusByProduct.get(String(prod._id));
+                const listed = listedProductMap.get(String(prod._id));
+                const isLive = listed && listed.visible !== false;
+                const cap = getPriceCap(prod);
+                const draftVal = Number(priceDrafts[prod._id] ?? prod.basePrice);
+                const isOverCap = cap > 0 && draftVal > cap;
+                const isUnderBase = draftVal < Number(prod.basePrice || 0);
+
                 return (
                   <div
                     key={prod._id}
-                    className="flex items-center justify-between gap-4 p-3.5 rounded-[10px] border border-[#eef2f6] bg-[#fafbfc]"
+                    className={`flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-[10px] border ${
+                      isLive ? 'border-[#a7f3d0] bg-[#f0fdf4]' : 'border-[#eef2f6] bg-[#fafbfc]'
+                    }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       {prod.images?.[0] ? (
                         <img
                           src={prod.images[0]}
@@ -524,34 +689,62 @@ const ResellerSupplierPartners: React.FC = () => {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <strong className="text-sm text-[#0f172a] block truncate">{prod.name}</strong>
-                        <span className="text-xs text-[#64748b]">
-                          {prod.category || 'General'} • ₹{prod.basePrice?.toLocaleString('en-IN')}/{prod.unit || 'unit'} • MOQ: {prod.resellerMoq || prod.moq || 1}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <strong className="text-sm text-[#0f172a] truncate">{prod.name}</strong>
+                          {isLive && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#059669] text-white">
+                              <CheckCircle2 size={10} /> Live on Storefront (₹{listed.sellingPrice})
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-[#64748b] block mt-0.5">
+                          Base: ₹{prod.basePrice?.toLocaleString('en-IN')}/{prod.unit || 'unit'}
+                          {prod.mrp ? ` • MRP: ₹${prod.mrp.toLocaleString('en-IN')}` : ` • Max Allowed: ₹${cap.toLocaleString('en-IN')}`}
+                          {` • MOQ: ${prod.resellerMoq || prod.moq || 1}`}
                         </span>
                       </div>
                     </div>
 
-                    <div className="shrink-0">
-                      {status === 'APPROVED' ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-[8px] bg-[#ecfdf5] text-[#065f46]">
-                          <CheckCircle2 size={14} /> Approved
-                        </span>
-                      ) : status === 'PENDING' ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-[8px] bg-[#fff7ed] text-[#c2410c]">
-                          <Clock size={14} /> Pending
-                        </span>
-                      ) : (
+                    {modalMode === 'list' ? (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div>
+                          <div className="flex items-center border border-[#cbd5e1] rounded-[8px] bg-white px-2 py-1">
+                            <span className="text-xs text-[#64748b] mr-1">₹</span>
+                            <input
+                              type="number"
+                              min={prod.basePrice || 1}
+                              max={cap || undefined}
+                              value={priceDrafts[prod._id] ?? ''}
+                              onChange={(e) =>
+                                setPriceDrafts((prev) => ({ ...prev, [prod._id]: e.target.value }))
+                              }
+                              className="w-20 text-xs font-bold text-[#0f172a] border-none outline-none bg-transparent"
+                            />
+                          </div>
+                          {(isOverCap || isUnderBase) && (
+                            <span className="text-[10px] text-[#dc2626] font-semibold block mt-0.5">
+                              {isOverCap ? `Max ₹${cap}` : `Min ₹${prod.basePrice}`}
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
-                          disabled={requestingProductId === prod._id}
-                          onClick={() => handleSendRequest(prod._id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 disabled:opacity-60 cursor-pointer border-none"
+                          disabled={busyId === prod._id || isOverCap || isUnderBase}
+                          onClick={() => handleListProduct(prod)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 disabled:opacity-50 cursor-pointer border-none"
                         >
-                          <Send size={13} />
-                          {requestingProductId === prod._id ? 'Sending...' : 'Send Request'}
+                          {busyId === prod._id
+                            ? 'Saving...'
+                            : isLive
+                            ? 'Update Price'
+                            : 'List on Storefront'}
                         </button>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-semibold text-[#64748b] shrink-0">
+                        {prod.category || 'Resellable'}
+                      </span>
+                    )}
                   </div>
                 );
               })}

@@ -107,15 +107,30 @@ const SupplierPartnerships: React.FC = () => {
             pendingRequests.map(req => (
               <div key={req._id} className={sectionCls}>
                 <div className="flex items-center gap-4 mb-4">
-                  {req.product?.images?.[0] ? (
-                    <img src={req.product.images[0]} alt={req.product.name} className="w-14 h-14 object-cover rounded-[8px] border border-[#eef2f6]" />
+                  {req.isSupplierLevel ? (
+                    <>
+                      <div className="w-14 h-14 bg-[#fff7ed] rounded-[8px] flex items-center justify-center text-primary"><Handshake size={22} /></div>
+                      <div>
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#fff7ed] text-[#c2410c] border border-[#fed7aa] mb-1">
+                          Supplier Partnership Request
+                        </span>
+                        <h4 className="font-bold text-[#1e293b] text-base m-0">{req.reseller?.storeName || 'Dukaandar Store'}</h4>
+                        <span className="text-xs text-[#64748b]">Wants access to list your resell-eligible catalog</span>
+                      </div>
+                    </>
                   ) : (
-                    <div className="w-14 h-14 bg-[#f1f5f9] rounded-[8px] flex items-center justify-center text-[#94a3b8]"><Package size={20} /></div>
+                    <>
+                      {req.product?.images?.[0] ? (
+                        <img src={req.product.images[0]} alt={req.product.name} className="w-14 h-14 object-cover rounded-[8px] border border-[#eef2f6]" />
+                      ) : (
+                        <div className="w-14 h-14 bg-[#f1f5f9] rounded-[8px] flex items-center justify-center text-[#94a3b8]"><Package size={20} /></div>
+                      )}
+                      <div>
+                        <h4 className="font-bold text-[#1e293b] text-base m-0">{req.product?.name}</h4>
+                        <span className="text-primary font-bold text-sm">₹{req.product?.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                    </>
                   )}
-                  <div>
-                    <h4 className="font-bold text-[#1e293b] text-base m-0">{req.product?.name}</h4>
-                    <span className="text-primary font-bold text-sm">₹{req.product?.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
                 </div>
                 <div className="flex flex-col gap-2 mb-4 text-sm text-[#475569]">
                   <div className="flex items-center gap-2"><Store size={16} /> <strong>{req.reseller?.storeName}</strong></div>
@@ -159,11 +174,11 @@ const SupplierPartnerships: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-1">
+                <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-1 mb-4">
                   {[
                     { label: 'Reseller Name', val: partner.reseller?.fullName || partner.reseller?.user?.name || partner.reseller?.storeName || 'N/A' },
-                    { label: 'Location', val: `${partner.reseller?.city}, ${partner.reseller?.state}` },
-                    { label: 'Authorized Product', val: partner.product?.name },
+                    { label: 'Location', val: `${partner.reseller?.city || ''}${partner.reseller?.state ? `, ${partner.reseller.state}` : ''}` || 'N/A' },
+                    { label: 'Your Products Listed', val: `${partner.listedCount ?? (partner.listedProducts?.length || 0)} Product${(partner.listedCount ?? 0) === 1 ? '' : 's'}` },
                     { label: 'Allowed Payment Options', val: (partner.resellerPaymentOptions?.length ? partner.resellerPaymentOptions : ['PREPAID']).join(', ') },
                   ].map(({ label, val }) => (
                     <div key={label}>
@@ -172,6 +187,31 @@ const SupplierPartnerships: React.FC = () => {
                     </div>
                   ))}
                 </div>
+                {Array.isArray(partner.listedProducts) && partner.listedProducts.length > 0 ? (
+                  <div className="pt-3 border-t border-[#f1f5f9]">
+                    <span className="text-[11px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-2">
+                      Your Products Listed by This Reseller ({partner.listedProducts.length})
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {partner.listedProducts.map((lp: any) => (
+                        <span
+                          key={lp.partnershipId || lp.productId}
+                          className="inline-flex items-center gap-1.5 text-xs bg-[#f8fafc] border border-[#e2e8f0] text-[#1e293b] px-2.5 py-1 rounded-full font-medium"
+                        >
+                          <Package size={12} className="text-primary" />
+                          <span>{lp.name}</span>
+                          {lp.sellingPrice && (
+                            <span className="text-[11px] text-[#059669] font-bold">₹{lp.sellingPrice}</span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#94a3b8] m-0 pt-2 border-t border-[#f1f5f9]">
+                    Approved partner — hasn&apos;t listed any of your products on their storefront yet.
+                  </p>
+                )}
               </div>
             ))
           )}
@@ -182,7 +222,15 @@ const SupplierPartnerships: React.FC = () => {
         <Modal isOpen onClose={() => setModalType(null)} title="Approve Partnership">
           <div className="p-4">
             <p className="text-[#475569] mb-6">
-              You are authorizing <strong>{selectedRequest.reseller?.storeName}</strong> to list and sell <strong>{selectedRequest.product?.name}</strong> on their storefront.
+              {selectedRequest.isSupplierLevel ? (
+                <>
+                  You are authorizing <strong>{selectedRequest.reseller?.storeName}</strong> to browse and list any of your resell-eligible products on their Dukaandar storefront.
+                </>
+              ) : (
+                <>
+                  You are authorizing <strong>{selectedRequest.reseller?.storeName}</strong> to list and sell <strong>{selectedRequest.product?.name}</strong> on their storefront.
+                </>
+              )}
             </p>
             <div className="mb-6">
               <h4 className="font-bold text-sm mb-3 text-[#1e293b]">Partner Profile</h4>

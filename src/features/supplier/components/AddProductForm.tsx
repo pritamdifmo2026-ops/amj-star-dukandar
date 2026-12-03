@@ -374,6 +374,7 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
             description: sourceProduct.description || '',
             hsnCode: sourceProduct.hsnCode || '',
             basePrice: clonedProduct ? 0 : (sourceProduct.basePrice || 0),
+            mrp: clonedProduct ? undefined : sourceProduct.mrp,
             moq: sourceProduct.moq || 1,
             unit: sourceProduct.unit || 'pcs',
             category: sourceProduct.category || '',
@@ -627,7 +628,7 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
             <p className="text-sm text-[#64748b] mb-5 m-0">Set your bulk pricing, unit and minimum order.</p>
 
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+              <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-1">
                 <div>
                   <label className={labelCls}>Base Price (₹) <span className="text-[#dc2626]">*</span></label>
                   <div className={`flex items-center border rounded-[8px] bg-white focus-within:border-primary transition-colors ${publishAttempted && (!formData.basePrice || formData.basePrice <= 0) ? "border-[#fca5a5] bg-[#fff5f5]" : "border-[#e2e8f0]"}`}>
@@ -637,6 +638,13 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
                   {publishAttempted && (!formData.basePrice || formData.basePrice <= 0) && (
                     <span className="text-xs text-[#dc2626] font-semibold mt-1 block">This field is required</span>
                   )}
+                </div>
+                <div>
+                  <label className={labelCls}>MRP (₹) <span className="text-xs font-normal text-[#94a3b8]">(Optional)</span></label>
+                  <div className="flex items-center border border-[#e2e8f0] rounded-[8px] bg-white focus-within:border-primary transition-colors">
+                    <span className="px-3 py-2.5 text-sm text-[#94a3b8] font-bold border-r border-[#e2e8f0] bg-[#f8fafc] rounded-l-[8px] select-none">₹</span>
+                    <input className="flex-1 border-none outline-none px-3 py-2.5 text-sm text-[#1e293b] bg-transparent rounded-r-[8px]" type="number" value={formData.mrp || ''} onChange={e => setFormData({ ...formData, mrp: e.target.value ? Number(e.target.value) : undefined })} min="0" placeholder="Max retail price" />
+                  </div>
                 </div>
                 <div>
                   <label className={labelCls}>MOQ <span className="text-[#dc2626]">*</span></label>

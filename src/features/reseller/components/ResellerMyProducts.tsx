@@ -7,7 +7,7 @@ import resellerService from '../services/reseller.service';
 interface ProductRequest {
   _id: string; status: 'APPROVED' | 'PENDING' | 'REJECTED'; rejectionReason?: string;
   product?: {
-    _id: string; name: string; basePrice: number; images?: string[]; description?: string;
+    _id: string; name: string; basePrice: number; mrp?: number; images?: string[]; description?: string;
     moq?: number; category?: string; unit?: string;
     resellerMoq?: number; resellerMaxPrice?: number;
     resellerPriceTiers?: { minQty: number; maxQty?: number; pricePerUnit: number }[];
@@ -70,8 +70,11 @@ const ResellerMyProducts: React.FC = () => {
   const getBasePrice = () => drawerProduct?.product?.basePrice || 0;
   const getMaxAllowedPrice = () => {
     const base = getBasePrice();
-    const cap = drawerProduct?.product?.resellerMaxPrice;
-    return cap && cap > 0 ? cap : Math.round((base * 1.5) * 100) / 100;
+    const mrp = Number(drawerProduct?.product?.mrp || 0);
+    const cap = Number(drawerProduct?.product?.resellerMaxPrice || 0);
+    if (mrp > 0 && cap > 0) return Math.min(mrp, cap);
+    if (mrp > 0) return mrp;
+    return cap > 0 ? cap : Math.round((base * 1.5) * 100) / 100;
   };
   const getSellingPrice = () => parseFloat(editSellingPrice) || getBasePrice();
   const getMargin = () => getSellingPrice() - getBasePrice();
@@ -204,7 +207,7 @@ const ResellerMyProducts: React.FC = () => {
                   ) : (
                     <div className="w-full h-44 bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8]"><Package size={40} /></div>
                   )}
-                  <span className="absolute top-2 left-2 flex items-center gap-1 bg-[#ecfdf5] text-[#059669] text-[10px] font-bold px-2 py-0.5 rounded-full"><CheckCircle size={10} /> Active</span>
+                  <span className="absolute top-2 left-2 flex items-center gap-1 bg-[#ecfdf5] text-[#059669] text-[10px] font-bold px-2 py-0.5 rounded-full"><CheckCircle size={10} /> Live on Storefront</span>
                   {!req.visible && <div className="absolute inset-0 bg-[rgba(0,0,0,0.4)] flex items-center justify-center text-white font-bold text-sm gap-2"><EyeOff size={18} /> Hidden</div>}
                 </div>
                 <div className="p-4 flex flex-col gap-3 flex-1">

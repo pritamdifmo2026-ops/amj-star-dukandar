@@ -136,6 +136,21 @@ const resellerService = {
     return response.data;
   },
 
+  requestSupplierPartnership: async (supplierId: string) => {
+    const response = await apiClient.post('/partnership/supplier-request', { supplierId });
+    return response.data;
+  },
+
+  getMySupplierPartnerships: async () => {
+    const response = await apiClient.get('/partnership/my-suppliers');
+    return response.data;
+  },
+
+  listProductToStorefront: async (productId: string, sellingPrice?: number) => {
+    const response = await apiClient.post('/partnership/list-product', { productId, sellingPrice });
+    return response.data;
+  },
+
   requestProduct: async (productId: string) => {
     const response = await apiClient.post('/partnership/request', { productId });
     return response.data;
@@ -291,6 +306,7 @@ const resellerService = {
     quantity: number;
     selectedPaymentOption?: string;
     leg2OrderId?: string;
+    shippingAddress?: Record<string, any>;
   }) => {
     const response = await apiClient.post('/reseller/procurement', payload);
     return response.data;

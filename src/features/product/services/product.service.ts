@@ -13,6 +13,7 @@ export interface ProductInput {
   sku?: string;
   description: string;
   basePrice: number;
+  mrp?: number;
   moq: number;
   unit: string;
   category: string;

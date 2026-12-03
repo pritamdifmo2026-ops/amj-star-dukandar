@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import apiClient from '@/api/client';
 import Button from '@/shared/components/ui/Button';
 import resellerService from '../services/reseller.service';
+import OrderManage from '@/features/buyer/components/OrderManage';
 
 interface ResellerOrder {
   _id: string;
@@ -69,6 +70,11 @@ const ResellerOrders: React.FC = () => {
   const [procureTarget, setProcureTarget] = useState<ResellerOrder | null>(null);
   const [procureQty, setProcureQty] = useState(1);
   const [procurePayOpt, setProcurePayOpt] = useState('PREPAID');
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('PROFILE_DEFAULT');
+
+  // Full Main-Site Dispute / Courier Management view
+  const [managedOrder, setManagedOrder] = useState<any | null>(null);
 
   // Ship modal state
   const [shipCourier, setShipCourier] = useState('');
@@ -137,13 +143,23 @@ const ResellerOrders: React.FC = () => {
     } finally { setActionLoading(false); }
   };
 
-  const openProcureModal = (order: ResellerOrder) => {
+  const openProcureModal = async (order: ResellerOrder) => {
     const moq = Number(order.snapshot?.resellerMoq || 1);
     const orderedQty = Number(order.items?.[0]?.quantity || 1);
     const opts: string[] = order.snapshot?.resellerPaymentOptions || [];
     setProcureQty(Math.max(moq, orderedQty));
     setProcurePayOpt(opts[0] || 'PREPAID');
     setProcureTarget(order);
+    try {
+      const addrRes = await apiClient.get('/addresses');
+      const list = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data?.addresses || []);
+      setSavedAddresses(list);
+      const def = list.find((a: any) => a.isDefault) || list[0];
+      setSelectedAddressId(def?._id || 'PROFILE_DEFAULT');
+    } catch {
+      setSavedAddresses([]);
+      setSelectedAddressId('PROFILE_DEFAULT');
+    }
   };
 
   const submitProcurement = async () => {
@@ -153,6 +169,18 @@ const ResellerOrders: React.FC = () => {
       toast.error('Product reference missing for procurement');
       return;
     }
+    const chosenAddr = savedAddresses.find((a) => a._id === selectedAddressId);
+    const shippingAddress = chosenAddr
+      ? {
+          name: chosenAddr.name || chosenAddr.fullName || 'Reseller Store',
+          phone: chosenAddr.phone || '',
+          address: [chosenAddr.addressLine1, chosenAddr.addressLine2, chosenAddr.street, chosenAddr.address].filter(Boolean).join(', '),
+          city: chosenAddr.city || '',
+          state: chosenAddr.state || '',
+          pincode: chosenAddr.pincode || chosenAddr.postalCode || '',
+          country: chosenAddr.country || 'India',
+        }
+      : undefined;
     setActionLoading(true);
     try {
       const res = await resellerService.procureLeg1Order({
@@ -160,6 +188,7 @@ const ResellerOrders: React.FC = () => {
         quantity: procureQty,
         selectedPaymentOption: procurePayOpt,
         leg2OrderId: procureTarget._id,
+        ...(shippingAddress ? { shippingAddress } : {}),
       });
       toast.success(res.message || 'Supplier procurement order placed (Ship-to-Reseller)');
       setProcureTarget(null);
@@ -201,6 +230,18 @@ const ResellerOrders: React.FC = () => {
     } finally { setDownloading(false); }
   };
 
+  const openManageOrder = async (order: ResellerOrder) => {
+    try {
+      const res = await apiClient.get(`/orders/${order._id}`);
+      const fullOrder = res.data?.data || res.data?.order || order;
+      setSelected(null);
+      setManagedOrder(fullOrder);
+    } catch {
+      setSelected(null);
+      setManagedOrder(order);
+    }
+  };
+
   const activeList = activeLegTab === 'leg2' ? orders : procurementOrders;
   const filtered = activeList.filter(o => {
     const term = searchTerm.toLowerCase();
@@ -221,6 +262,25 @@ const ResellerOrders: React.FC = () => {
     const idx = TIMELINE_STEPS.indexOf(status);
     return idx === -1 ? 0 : idx;
   };
+
+  if (managedOrder) {
+    return (
+      <OrderManage
+        order={managedOrder}
+        isSupplier={managedOrder.orderLeg === 'RESELLER_LEG2'}
+        isOwnShipping={managedOrder.orderLeg === 'RESELLER_LEG2'}
+        allowedMethods={['refund', 'replacement']}
+        onBack={() => setManagedOrder(null)}
+        onRefresh={async () => {
+          await fetchOrders();
+          try {
+            const res = await apiClient.get(`/orders/${managedOrder._id}`);
+            if (res.data?.data) setManagedOrder(res.data.data);
+          } catch {}
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -542,13 +602,34 @@ const ResellerOrders: React.FC = () => {
                 )}
 
                 {selected.orderLeg === 'RESELLER_LEG2' && selected.status === 'disputed' && (
-                  <div className="flex items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-3">
-                    <span className="text-xs font-semibold text-red-700">Buyer requested a return on this order.</span>
-                    <Button onClick={() => handleApproveReturn(selected)} disabled={actionLoading}>
-                      Approve Return &amp; Unfreeze Commission
-                    </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-3">
+                    <span className="text-xs font-semibold text-red-700">
+                      Buyer raised a dispute/return on this order (handled directly by your Dukaandar store — no return to supplier).
+                    </span>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={() => openManageOrder(selected)}>
+                        Open Full Dispute &amp; Courier Flow
+                      </Button>
+                      <Button onClick={() => handleApproveReturn(selected)} disabled={actionLoading}>
+                        Quick Approve Return
+                      </Button>
+                    </div>
                   </div>
                 )}
+
+                {['shipped', 'dispatched', 'awaiting_confirmation', 'completed'].includes(selected.status) ||
+                (selected.orderLeg === 'RESELLER_LEG1' && selected.status === 'disputed') ? (
+                  <div className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <span className="text-xs font-medium text-slate-700">
+                      {selected.orderLeg === 'RESELLER_LEG1'
+                        ? 'Need to report damaged/missing goods or raise/track a dispute with Supplier?'
+                        : 'Manage Buyer courier details or handle any post-delivery issue:'}
+                    </span>
+                    <Button variant="outline" onClick={() => openManageOrder(selected)}>
+                      {selected.orderLeg === 'RESELLER_LEG1' ? 'Raise / Manage Dispute' : 'Manage Order & Disputes'}
+                    </Button>
+                  </div>
+                ) : null}
 
                 {selected.orderLeg === 'RESELLER_LEG1' && selected.status === 'awaiting_confirmation' && (
                   <div className="flex items-center justify-between gap-3 bg-teal-50 border border-teal-200 rounded-xl p-3">
@@ -608,6 +689,21 @@ const ResellerOrders: React.FC = () => {
                     <label className="text-xs font-bold text-gray-600 block mb-1">Supplier Payment Option</label>
                     <select value={procurePayOpt} onChange={e => setProcurePayOpt(e.target.value)} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
                       {payOpts.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 block mb-1">Ship-to-Reseller Delivery Address</label>
+                    <select
+                      value={selectedAddressId}
+                      onChange={e => setSelectedAddressId(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
+                    >
+                      <option value="PROFILE_DEFAULT">Registered Reseller Store Address (Default)</option>
+                      {savedAddresses.map((addr: any) => (
+                        <option key={addr._id} value={addr._id}>
+                          {[addr.label || addr.name, addr.addressLine1 || addr.address, addr.city, addr.pincode].filter(Boolean).join(' — ')}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-800 flex justify-between">
