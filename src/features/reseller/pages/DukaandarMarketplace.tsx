@@ -13,12 +13,17 @@ const DukaandarMarketplace: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlSearch = (searchParams.get('search') || '').trim().toLowerCase();
+  const urlCategory = (searchParams.get('category') || '').trim();
   const { addItem } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState(urlCategory || 'All');
   const [sortBy, setSortBy] = useState<SortKey>('newest');
+
+  useEffect(() => {
+    setActiveCategory(urlCategory || 'All');
+  }, [urlCategory]);
 
   useEffect(() => {
     resellerService

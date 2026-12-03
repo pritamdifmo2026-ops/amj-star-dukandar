@@ -12,7 +12,7 @@ const StorefrontDispatcher: React.FC = () => {
   const isSupplier = /[0-9a-fA-F]{24}$/.test(idOrSlug || '');
 
   if (isSupplier) {
-    return <PublicStoreFrontSupplier />;
+    return env.IS_DUKAANDAR ? <NotFound /> : <PublicStoreFrontSupplier />;
   }
   if (!env.ENABLE_RESELLER) {
     return <NotFound />;
