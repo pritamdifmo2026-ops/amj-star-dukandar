@@ -51,6 +51,11 @@ const Footer: React.FC = () => {
     { Icon: Instagram, label: 'Instagram', url: settings?.socialMedia?.instagram },
   ].filter(s => !!s.url);
 
+  const mainSiteOrigin =
+    typeof window !== 'undefined'
+      ? `${window.location.protocol}//${window.location.host.replace(/^dukaandar\./, '')}`
+      : '';
+
   return (
     <footer className="bg-[oklch(0.98_0.01_80)] text-[oklch(0.25_0.02_240)] font-sans border-t border-[oklch(0.92_0.01_80)]">
       {/* Main footer */}
@@ -65,7 +70,9 @@ const Footer: React.FC = () => {
                 <span>{appConfig.appName}</span>
               </Link>
               <p className="text-[oklch(0.40_0.02_240)] leading-[1.6] text-[0.78rem] sm:text-[0.82rem] max-w-md">
-                India's leading B2B wholesale marketplace connecting verified buyers with trusted suppliers across the nation. Trade globally, connect locally.
+                {env.IS_DUKAANDAR
+                  ? 'AMJSTAR Dukaandar — Shop directly from verified Dukaandar stores at fixed prices with transparent payment options.'
+                  : "India's leading B2B wholesale marketplace connecting verified buyers with trusted suppliers across the nation. Trade globally, connect locally."}
               </p>
               <div className="flex gap-2 mt-1">
                 {socialLinks.map(({ Icon, label, url }) => (
@@ -80,39 +87,66 @@ const Footer: React.FC = () => {
             {/* Quick Links */}
             <div className="flex flex-col">
               <h4 className={colTitleCls}>Quick Links</h4>
-              <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
-                <li><FooterLink to="/about">About Us</FooterLink></li>
-                <li><FooterLink to="/careers">Careers</FooterLink></li>
-                <li><FooterLink to={ROUTES.SUPPLIERS}>Become Supplier</FooterLink></li>
-                <li><FooterLink href={`${env.DUKAANDAR_URL}/register`}>Join as a Reseller</FooterLink></li>
-                <li><FooterLink to="/register?mode=partner">Wholesale Partner Program</FooterLink></li>
-                <li><FooterLink to={ROUTES.BUYERS}>Bulk Orders</FooterLink></li>
-                <li><FooterLink onClick={() => setIsHelpOpen(true)}>Help</FooterLink></li>
-                <li><FooterLink to="/contact">Contact</FooterLink></li>
-              </ul>
+              {env.IS_DUKAANDAR ? (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to="/about">About Us</FooterLink></li>
+                  <li><FooterLink to="/register?mode=reseller">Join as a Dukaandar</FooterLink></li>
+                  <li><FooterLink href={`${mainSiteOrigin}/register?mode=partner`}>Wholesale Partner Program</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Help</FooterLink></li>
+                  <li><FooterLink to="/contact">Contact</FooterLink></li>
+                </ul>
+              ) : (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to="/about">About Us</FooterLink></li>
+                  <li><FooterLink to="/careers">Careers</FooterLink></li>
+                  <li><FooterLink to={ROUTES.SUPPLIERS}>Become Supplier</FooterLink></li>
+                  <li><FooterLink href={`${env.DUKAANDAR_URL}/register`}>Join as a Reseller</FooterLink></li>
+                  <li><FooterLink to="/register?mode=partner">Wholesale Partner Program</FooterLink></li>
+                  <li><FooterLink to={ROUTES.BUYERS}>Bulk Orders</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Help</FooterLink></li>
+                  <li><FooterLink to="/contact">Contact</FooterLink></li>
+                </ul>
+              )}
             </div>
 
             {/* For Buyers */}
             <div className="flex flex-col">
               <h4 className={colTitleCls}>For Buyers</h4>
-              <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
-                <li><FooterLink to={ROUTES.PRODUCT_LIST || '/products'}>Browse Products</FooterLink></li>
-                <li><FooterLink to={ROUTES.BUYERS}>Request Quote</FooterLink></li>
-                <li><FooterLink to="/directory">Wholesale Directory</FooterLink></li>
-                <li><FooterLink onClick={() => setIsHelpOpen(true)}>Buyer FAQs</FooterLink></li>
-                <li><FooterLink to="/orders">Track Orders</FooterLink></li>
-              </ul>
+              {env.IS_DUKAANDAR ? (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to="/">Browse Products</FooterLink></li>
+                  <li><FooterLink to="/dukaandar/cart">My Cart</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Buyer FAQs</FooterLink></li>
+                  <li><FooterLink to="/profile?tab=orders">Track Orders</FooterLink></li>
+                </ul>
+              ) : (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to={ROUTES.PRODUCT_LIST || '/products'}>Browse Products</FooterLink></li>
+                  <li><FooterLink to={ROUTES.BUYERS}>Request Quote</FooterLink></li>
+                  <li><FooterLink to="/directory">Wholesale Directory</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Buyer FAQs</FooterLink></li>
+                  <li><FooterLink to="/orders">Track Orders</FooterLink></li>
+                </ul>
+              )}
             </div>
 
-            {/* For Suppliers */}
+            {/* For Dukaandars (on Dukaandar) / For Suppliers (on Main Site) */}
             <div className="flex flex-col">
-              <h4 className={colTitleCls}>For Suppliers</h4>
-              <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
-                <li><FooterLink to={ROUTES.SUPPLIERS}>Sell on AMJSTAR</FooterLink></li>
-                <li><FooterLink to="/pricing">Wholesale Pricing</FooterLink></li>
-                <li><FooterLink to="/stories">Success Stories</FooterLink></li>
-                <li><FooterLink onClick={() => setIsHelpOpen(true)}>Supplier FAQs</FooterLink></li>
-              </ul>
+              <h4 className={colTitleCls}>{env.IS_DUKAANDAR ? 'For Dukaandars' : 'For Suppliers'}</h4>
+              {env.IS_DUKAANDAR ? (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to="/register?mode=reseller">Become a Dukaandar</FooterLink></li>
+                  <li><FooterLink to="/reseller/dashboard">Dukaandar Dashboard</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Dukaandar FAQs</FooterLink></li>
+                </ul>
+              ) : (
+                <ul className="list-none p-0 m-0 flex flex-col gap-2.5">
+                  <li><FooterLink to={ROUTES.SUPPLIERS}>Sell on AMJSTAR</FooterLink></li>
+                  <li><FooterLink to="/pricing">Wholesale Pricing</FooterLink></li>
+                  <li><FooterLink to="/stories">Success Stories</FooterLink></li>
+                  <li><FooterLink onClick={() => setIsHelpOpen(true)}>Supplier FAQs</FooterLink></li>
+                </ul>
+              )}
             </div>
 
             {/* Contact */}
