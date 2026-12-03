@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Store, MapPin, ShieldCheck, ChevronDown, ChevronUp,
-  Package, Calendar, Building2, ArrowUpRight,
+  Package, Calendar, Building2, ArrowUpRight, ShoppingBag,
   Share2, Copy, Check,
   LayoutGrid, List, X, Instagram, Facebook, Twitter, PhoneCall, Send, CheckCircle2
 } from 'lucide-react';
@@ -408,6 +408,12 @@ const PublicStorefront: React.FC = () => {
               >
                 <PhoneCall size={15} /> Contact Store
               </button>
+              <Link
+                to="/dukaandar/cart"
+                className="flex items-center justify-center gap-1.5 bg-white text-[#0f172a] border border-[#cbd5e1] text-sm font-bold px-4 py-2.5 rounded-[10px] hover:bg-[#f8fafc] transition-colors no-underline"
+              >
+                <ShoppingBag size={14} className="text-primary" /> Cart
+              </Link>
               <button
                 onClick={() => setShowShareModal(true)}
                 className="flex items-center justify-center gap-1.5 bg-[#f1f5f9] text-[#475569] text-sm font-bold px-4 py-2.5 rounded-[10px] hover:bg-[#e2e8f0] transition-colors border-none cursor-pointer"

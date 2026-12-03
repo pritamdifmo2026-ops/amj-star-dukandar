@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Store, ShoppingBag, CheckCircle2, X, MapPin, CreditCard, ArrowRight } from 'lucide-react';
+import { Search, Store, ShoppingBag, CheckCircle2, X, MapPin, CreditCard, ArrowRight, ShoppingCart } from 'lucide-react';
 import MainLayout from '@/shared/layout/MainLayout';
 import resellerService, { type BuyerPaymentOptions } from '../services/reseller.service';
+import { useDukaandarCart } from '../utils/dukaandarCart';
 
 type MarketplaceItem = Awaited<ReturnType<typeof resellerService.getPublicMarketplace>>['products'][number];
 
@@ -18,6 +19,7 @@ function buildPaymentChoices(opts?: BuyerPaymentOptions) {
 }
 
 const DukaandarMarketplace: React.FC = () => {
+  const { totalCount: cartCount } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,6 +125,9 @@ const DukaandarMarketplace: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-slate-300 px-1">
                 <Link to="/register?mode=buyer" className="text-amber-300 font-bold no-underline hover:underline">
                   Create Buyer Account →
+                </Link>
+                <Link to="/dukaandar/cart" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-slate-900 font-bold no-underline hover:bg-amber-50">
+                  <ShoppingCart size={13} className="text-primary" /> Cart ({cartCount})
                 </Link>
                 <Link to="/register?mode=reseller" className="text-slate-200 font-semibold no-underline hover:underline">
                   Become a Dukaandar →
