@@ -73,7 +73,7 @@ const DukaandarCart: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-[#f1f5f9]">
                     <div className="flex items-center border border-[#cbd5e1] rounded-lg bg-white">
                       <button
                         type="button"

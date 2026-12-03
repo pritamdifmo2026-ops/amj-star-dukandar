@@ -955,11 +955,11 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
     <div className="max-w-3xl mx-auto flex flex-col gap-5 pb-10">
 
       {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={onBack} className="flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-[#475569] bg-white border border-[#e2e8f0] rounded-[8px] cursor-pointer hover:bg-[#f8fafc]">
+      <div className="flex items-center justify-between gap-2.5 flex-wrap">
+        <button onClick={onBack} className="order-1 flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-[#475569] bg-white border border-[#e2e8f0] rounded-[8px] cursor-pointer hover:bg-[#f8fafc] shrink-0">
           <ArrowLeft size={15} /> Back to Orders
         </button>
-        <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+        <div className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 flex items-center gap-2 flex-wrap min-w-0">
           <span className="text-xs sm:text-sm font-extrabold text-[#0f172a] bg-[#e2e8f0] px-3 py-1 rounded-full whitespace-nowrap">{order.orderNumber}</span>
           <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border" style={{ color: cfg.color, backgroundColor: cfg.bg, borderColor: cfg.border }}>
             <StatusIcon size={12} /> {cfg.label}
