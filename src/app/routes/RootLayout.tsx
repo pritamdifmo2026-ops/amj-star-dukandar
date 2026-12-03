@@ -7,6 +7,7 @@ import authService from '@/features/auth/services/auth.service';
 import { fetchWishlist } from '@/features/buyer/store/wishlist.slice';
 
 import { FloatingChat } from '@/shared/components/chat/FloatingChat';
+import env from '@/config/env';
 
 const RootLayout: React.FC = () => {
   const dispatch = useAppDispatch();
