@@ -212,7 +212,7 @@ const ResellerOnboarding: React.FC = () => {
 
   const saveStepData = async (nextStep?: number) => {
     if (!validateStep(currentStep)) return;
-    if (nextStep && nextStep <= 7) {
+    if (nextStep && nextStep <= 6) {
       setFormErrors({});
       setCurrentStep(nextStep);
       return;
@@ -712,12 +712,12 @@ const ResellerOnboarding: React.FC = () => {
             <div className="flex gap-3 mt-2">
               <button className={backBtnCls} onClick={() => setCurrentStep(5)}><ArrowLeft size={18} /> Back</button>
               <Button
-                onClick={() => saveStepData(7)}
+                onClick={() => saveStepData(8)}
                 loading={loading}
                 disabled={!agreements.terms || !agreements.commission || !agreements.payment || (!idProofFile && !idProofUrl)}
                 className="flex items-center gap-2"
               >
-                Choose Plan <ArrowRight size={18} />
+                Submit Application <ArrowRight size={18} />
               </Button>
             </div>
           </div>
