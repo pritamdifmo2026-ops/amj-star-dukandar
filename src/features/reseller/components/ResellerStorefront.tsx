@@ -18,6 +18,9 @@ const ResellerStorefront: React.FC = () => {
 
   // Storefront appearance & buyer payment settings
   const [bannerImage, setBannerImage] = useState(profile?.storefront?.bannerImage || '');
+  const [bannerDesktop, setBannerDesktop] = useState(profile?.storefront?.bannerDesktop || profile?.storefront?.bannerImage || '');
+  const [bannerTablet, setBannerTablet] = useState(profile?.storefront?.bannerTablet || '');
+  const [bannerMobile, setBannerMobile] = useState(profile?.storefront?.bannerMobile || '');
   const [logoImage, setLogoImage] = useState(profile?.profileImage || '');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [themeColor, setThemeColor] = useState(profile?.storefront?.themeColor || '#e65c00');
@@ -30,7 +33,6 @@ const ResellerStorefront: React.FC = () => {
     advanceEnabled: (profile as any)?.buyerPaymentOptions?.advanceEnabled ?? false,
     advancePercent: (profile as any)?.buyerPaymentOptions?.advancePercent ?? 20,
   });
-  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
 
@@ -50,16 +52,6 @@ const ResellerStorefront: React.FC = () => {
     }
   }, [profile?.storefront, (profile as any)?.buyerPaymentOptions]);
 
-  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingBanner(true);
-    try {
-      const data = await resellerService.uploadDoc(file);
-      setBannerImage(data.url);
-    } catch (err) { console.error('Banner upload failed', err); }
-    finally { setUploadingBanner(false); e.target.value = ''; }
-  };
 
   const saveSettings = async () => {
     setSavingSettings(true);
@@ -245,22 +237,51 @@ const ResellerStorefront: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">Banner Image</label>
-                {bannerImage ? (
-                  <div className="relative rounded-[8px] overflow-hidden border border-[#e2e8f0] mb-2">
-                    <img src={bannerImage} alt="Store banner" className="w-full h-24 object-cover" />
-                    <button
-                      className="absolute top-2 right-2 text-[10px] font-bold bg-white/90 text-[#dc2626] px-2 py-1 rounded border-none cursor-pointer"
-                      onClick={() => setBannerImage('')}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : null}
-                <label className="flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-[#cbd5e1] rounded-[8px] text-xs font-semibold text-[#64748b] cursor-pointer hover:border-primary hover:text-primary transition-colors">
-                  <Upload size={14} /> {uploadingBanner ? 'Uploading...' : bannerImage ? 'Replace Banner' : 'Upload Banner'}
-                  <input type="file" accept="image/*" className="hidden" onChange={handleBannerUpload} disabled={uploadingBanner} />
+                <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-2">
+                  Device Banners (Desktop, Tablet &amp; Mobile)
                 </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(
+                    [
+                      { key: 'desktop', label: 'Desktop Banner', val: bannerDesktop, set: setBannerDesktop },
+                      { key: 'tablet', label: 'Tablet Banner', val: bannerTablet, set: setBannerTablet },
+                      { key: 'mobile', label: 'Mobile Banner', val: bannerMobile, set: setBannerMobile },
+                    ] as const
+                  ).map((slot) => (
+                    <div key={slot.key} className="border border-[#e2e8f0] rounded-[8px] p-2.5 bg-[#f8fafc] flex flex-col gap-2">
+                      <span className="text-[11px] font-bold text-[#334155]">{slot.label}</span>
+                      {slot.val && (
+                        <div className="relative rounded overflow-hidden border border-[#e2e8f0]">
+                          <img src={slot.val} alt={slot.label} className="w-full h-16 object-cover" />
+                          <button
+                            type="button"
+                            className="absolute top-1 right-1 text-[10px] font-bold bg-white/90 text-[#dc2626] px-1.5 py-0.5 rounded border-none cursor-pointer"
+                            onClick={() => slot.set('')}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                      <label className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 border border-dashed border-[#cbd5e1] rounded text-[11px] font-semibold text-[#64748b] cursor-pointer hover:border-primary hover:text-primary bg-white">
+                        <Upload size={12} /> {slot.val ? 'Replace' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const data = await resellerService.uploadDoc(file);
+                              slot.set(data.url);
+                              if (slot.key === 'desktop') setBannerImage(data.url);
+                            } catch {}
+                          }}
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -357,7 +378,7 @@ const ResellerStorefront: React.FC = () => {
                 </div>
               </div>
 
-              <Button onClick={saveSettings} disabled={savingSettings || uploadingBanner} className="w-full flex items-center justify-center gap-2">
+              <Button onClick={saveSettings} disabled={savingSettings || uploadingLogo} className="w-full flex items-center justify-center gap-2">
                 {settingsSaved ? <><CheckCircle size={15} /> Saved!</> : savingSettings ? 'Saving...' : 'Save Storefront & Payment Settings'}
               </Button>
             </div>

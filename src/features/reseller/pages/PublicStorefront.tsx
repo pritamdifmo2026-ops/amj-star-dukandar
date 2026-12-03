@@ -369,8 +369,24 @@ const PublicStorefront: React.FC = () => {
 
       {/* ── Banner ──────────────────────────────────────────────── */}
       <div className="relative h-[170px] sm:h-[200px] md:h-[240px] overflow-hidden" style={{ backgroundColor: themeColor }}>
-        {store.storefront?.bannerImage ? (
-          <img src={store.storefront.bannerImage} alt={`${storeName} banner`} className="absolute inset-0 w-full h-full object-cover" />
+        {(store.storefront?.bannerDesktop || store.storefront?.bannerTablet || store.storefront?.bannerMobile || store.storefront?.bannerImage) ? (
+          <>
+            <img
+              src={store.storefront.bannerDesktop || store.storefront.bannerImage || store.storefront.bannerTablet || store.storefront.bannerMobile}
+              alt={`${storeName} banner`}
+              className="hidden lg:block absolute inset-0 w-full h-full object-cover"
+            />
+            <img
+              src={store.storefront.bannerTablet || store.storefront.bannerDesktop || store.storefront.bannerImage || store.storefront.bannerMobile}
+              alt={`${storeName} banner`}
+              className="hidden sm:block lg:hidden absolute inset-0 w-full h-full object-cover"
+            />
+            <img
+              src={store.storefront.bannerMobile || store.storefront.bannerTablet || store.storefront.bannerImage || store.storefront.bannerDesktop}
+              alt={`${storeName} banner`}
+              className="block sm:hidden absolute inset-0 w-full h-full object-cover"
+            />
+          </>
         ) : (
           <>
             <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-transparent to-black/20 mix-blend-overlay" />

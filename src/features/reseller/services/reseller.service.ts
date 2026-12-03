@@ -63,6 +63,9 @@ export interface BuyerPaymentOptions {
 
 export interface StorefrontSettings {
   bannerImage?: string;
+  bannerDesktop?: string;
+  bannerTablet?: string;
+  bannerMobile?: string;
   themeColor?: string;
   announcement?: string;
   buyerPaymentOptions?: BuyerPaymentOptions;
