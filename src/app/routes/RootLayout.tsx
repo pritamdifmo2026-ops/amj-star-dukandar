@@ -36,7 +36,7 @@ const RootLayout: React.FC = () => {
     <>
       <ScrollManager />
       <Outlet />
-      {userRole !== 'admin' && <FloatingChat />}
+      {userRole !== 'admin' && !env.IS_DUKAANDAR && <FloatingChat />}
     </>
   );
 };
