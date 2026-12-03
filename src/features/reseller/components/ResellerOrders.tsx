@@ -548,6 +548,28 @@ const ResellerOrders: React.FC = () => {
                 </table>
               </div>
 
+              {/* Buyer Direct Payment Proof (UTR + Screenshot for Prepaid/Advance) */}
+              {selected.snapshot?.paymentProof && (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs text-emerald-900">
+                    <strong className="block mb-0.5">Buyer Payment Proof Submitted</strong>
+                    {selected.snapshot.paymentProof.utrNumber && (
+                      <span>UTR / Ref: <strong>{selected.snapshot.paymentProof.utrNumber}</strong></span>
+                    )}
+                  </div>
+                  {selected.snapshot.paymentProof.screenshotUrl && (
+                    <a
+                      href={selected.snapshot.paymentProof.screenshotUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-bold text-emerald-700 underline"
+                    >
+                      View Payment Screenshot
+                    </a>
+                  )}
+                </div>
+              )}
+
               {/* Actions */}
               <div className="flex flex-col gap-3 pt-2 border-t border-gray-100">
                 {selected.orderLeg === 'RESELLER_LEG2' && selected.status === 'pending_approval' && (

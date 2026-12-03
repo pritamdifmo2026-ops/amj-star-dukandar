@@ -250,6 +250,7 @@ const resellerService = {
       partnershipId: string;
       quantity: number;
       selectedPaymentOption?: 'PREPAID' | 'COD' | 'CREDIT' | 'ADVANCE';
+      paymentProof?: { utrNumber?: string; screenshotUrl?: string };
       addressSnapshot: {
         name: string;
         phone: string;

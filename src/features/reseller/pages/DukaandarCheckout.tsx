@@ -59,6 +59,9 @@ const DukaandarCheckout: React.FC = () => {
     pincode: '',
   });
   const [paymentOption, setPaymentOption] = useState<'PREPAID' | 'COD' | 'CREDIT' | 'ADVANCE'>('PREPAID');
+  const [utrNumber, setUtrNumber] = useState('');
+  const [screenshotUrl, setScreenshotUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedOrders, setConfirmedOrders] = useState<any[] | null>(null);
 
@@ -117,6 +120,9 @@ const DukaandarCheckout: React.FC = () => {
           partnershipId: item.partnershipId,
           quantity: item.quantity,
           selectedPaymentOption: paymentOption,
+          ...(utrNumber.trim() || screenshotUrl
+            ? { paymentProof: { utrNumber: utrNumber.trim() || undefined, screenshotUrl: screenshotUrl || undefined } }
+            : {}),
           addressSnapshot: { ...addressForm },
         });
         placed.push(res.order || res);
@@ -338,24 +344,76 @@ const DukaandarCheckout: React.FC = () => {
 
                 {(paymentOption === 'PREPAID' || paymentOption === 'ADVANCE') &&
                   (primaryStore?.paymentQrUrl || primaryStore?.bankDetails?.accountNumber) && (
-                    <div className="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-                      <div className="text-xs text-[#334155] flex flex-col gap-1">
-                        <strong className="text-sm text-[#0f172a] flex items-center gap-1.5">
-                          <Store size={14} className="text-primary" /> Pay {primaryStore.storeName} Directly
-                        </strong>
-                        {primaryStore.bankDetails?.bankName && <span>Bank: {primaryStore.bankDetails.bankName}</span>}
-                        {primaryStore.bankDetails?.accountName && <span>A/C Name: {primaryStore.bankDetails.accountName}</span>}
-                        {primaryStore.bankDetails?.accountNumber && <span>A/C No: <strong>{primaryStore.bankDetails.accountNumber}</strong></span>}
-                        {primaryStore.bankDetails?.ifscCode && <span>IFSC: <strong>{primaryStore.bankDetails.ifscCode}</strong></span>}
-                      </div>
-                      {primaryStore.paymentQrUrl && (
-                        <div className="text-center">
-                          <img src={primaryStore.paymentQrUrl} alt="Payment QR" className="w-28 h-28 object-contain rounded-lg border border-[#e2e8f0] bg-white p-1" />
-                          <span className="text-[10px] font-bold text-[#64748b] flex items-center justify-center gap-1 mt-1">
-                            <QrCode size={10} /> Scan to Pay
-                          </span>
+                    <div className="bg-[#f8fafc] border border-[#cbd5e1] rounded-xl p-4 flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="text-xs text-[#334155] flex flex-col gap-1">
+                          <strong className="text-sm text-[#0f172a] flex items-center gap-1.5">
+                            <Store size={14} className="text-primary" /> Pay {primaryStore.storeName} Directly
+                          </strong>
+                          {primaryStore.bankDetails?.bankName && <span>Bank: {primaryStore.bankDetails.bankName}</span>}
+                          {primaryStore.bankDetails?.accountName && <span>A/C Name: {primaryStore.bankDetails.accountName}</span>}
+                          {primaryStore.bankDetails?.accountNumber && <span>A/C No: <strong>{primaryStore.bankDetails.accountNumber}</strong></span>}
+                          {primaryStore.bankDetails?.ifscCode && <span>IFSC: <strong>{primaryStore.bankDetails.ifscCode}</strong></span>}
                         </div>
-                      )}
+                        {primaryStore.paymentQrUrl && (
+                          <div className="text-center">
+                            <img src={primaryStore.paymentQrUrl} alt="Payment QR" className="w-28 h-28 object-contain rounded-lg border border-[#e2e8f0] bg-white p-1" />
+                            <span className="text-[10px] font-bold text-[#64748b] flex items-center justify-center gap-1 mt-1">
+                              <QrCode size={10} /> Scan to Pay
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Optional UTR + Payment Screenshot Upload */}
+                      <div className="border-t border-[#e2e8f0] pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] block mb-1">UTR / Transaction ID (Optional)</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. 412345678901"
+                            value={utrNumber}
+                            onChange={(e) => setUtrNumber(e.target.value)}
+                            className="w-full px-3 py-2 border border-[#cbd5e1] rounded-lg text-xs bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-[#475569] block mb-1">Payment Screenshot (Optional)</label>
+                          <div className="flex items-center gap-2">
+                            <label className="px-3 py-2 rounded-lg bg-white border border-[#cbd5e1] text-xs font-bold text-[#0f172a] cursor-pointer hover:bg-[#f1f5f9]">
+                              {uploadingProof ? 'Uploading...' : screenshotUrl ? 'Replace Screenshot' : 'Upload Screenshot'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  setUploadingProof(true);
+                                  try {
+                                    const fd = new FormData();
+                                    fd.append('image', file);
+                                    const up = await apiClient.post('/upload/image', fd, {
+                                      headers: { 'Content-Type': 'multipart/form-data' },
+                                    });
+                                    setScreenshotUrl(up.data?.url || up.data?.data?.url || '');
+                                    toast.success('Payment screenshot uploaded');
+                                  } catch {
+                                    toast.error('Could not upload screenshot');
+                                  } finally {
+                                    setUploadingProof(false);
+                                  }
+                                }}
+                              />
+                            </label>
+                            {screenshotUrl && (
+                              <a href={screenshotUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-primary underline">
+                                View
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
               </div>
