@@ -183,7 +183,7 @@ const SupplierPartnerships: React.FC = () => {
                   ].map(({ label, val }) => (
                     <div key={label}>
                       <span className="text-xs font-bold uppercase text-[#94a3b8] tracking-wider block mb-1">{label}</span>
-                      <span className="text-sm font-semibold text-[#1e293b]">{val}</span>
+                      <span className="text-sm font-semibold text-[#1e293b] break-all">{val}</span>
                     </div>
                   ))}
                 </div>
@@ -243,7 +243,7 @@ const SupplierPartnerships: React.FC = () => {
                 ].map(({ label, val }) => (
                   <div key={label} className="bg-[#f8fafc] rounded-[8px] p-3">
                     <label className="text-xs text-[#94a3b8] font-bold block mb-0.5">{label}</label>
-                    <span className="text-sm font-semibold text-[#1e293b]">{val}</span>
+                    <span className="text-sm font-semibold text-[#1e293b] break-all">{val}</span>
                   </div>
                 ))}
               </div>

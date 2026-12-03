@@ -389,7 +389,7 @@ const PublicStorefront: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold text-[#0f172a] m-0 leading-tight break-words">{storeName}</h1>
                 <span className="inline-flex items-center gap-1 bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0] text-[11px] font-bold px-2 py-0.5 rounded-full">
-                  <ShieldCheck size={11} /> Verified AMJSTAR Reseller
+                  <ShieldCheck size={11} /> Verified AMJSTAR Dukaandar
                 </span>
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#64748b] font-medium mb-3">
@@ -406,7 +406,7 @@ const PublicStorefront: React.FC = () => {
                 className="flex items-center justify-center gap-1.5 text-white text-sm font-bold px-5 py-2.5 rounded-[10px] transition-all cursor-pointer border-none shadow-sm hover:opacity-90"
                 style={{ backgroundColor: themeColor }}
               >
-                <PhoneCall size={15} /> Contact Reseller
+                <PhoneCall size={15} /> Contact Store
               </button>
               <button
                 onClick={() => setShowShareModal(true)}
@@ -622,7 +622,7 @@ const PublicStorefront: React.FC = () => {
             {/* Contact Card */}
             <div className="bg-white rounded-[14px] border border-[#eef2f6] shadow-[0_1px_4px_rgba(0,0,0,0.04)] overflow-hidden">
               <div className="px-5 pt-5 pb-4 border-b border-[#f1f5f9]">
-                <h3 className="text-sm font-extrabold text-[#0f172a] m-0">Contact Reseller</h3>
+                <h3 className="text-sm font-extrabold text-[#0f172a] m-0">Contact Store</h3>
               </div>
               <div className="px-5 py-4 space-y-3">
                 {location && <InfoRow icon={<MapPin size={14} />} text={location} />}
@@ -646,7 +646,7 @@ const PublicStorefront: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-full bg-[#fff7ed] flex items-center justify-center shrink-0"><Store size={14} className="text-[#d97706]" /></div>
-                  <div><p className="font-bold text-[#0f172a] m-0 text-xs">Active Reseller</p><p className="text-[#64748b] text-[11px] m-0">Member since {store.createdAt ? new Date(store.createdAt).getFullYear() : 'Now'}</p></div>
+                  <div><p className="font-bold text-[#0f172a] m-0 text-xs">Active Dukaandar</p><p className="text-[#64748b] text-[11px] m-0">Member since {store.createdAt ? new Date(store.createdAt).getFullYear() : 'Now'}</p></div>
                 </div>
               </div>
             </div>
@@ -656,7 +656,7 @@ const PublicStorefront: React.FC = () => {
               <div className="absolute inset-0 bg-black/10" />
               <div className="relative z-10">
                 <p className="text-sm font-bold mb-1 m-0">Share this Store</p>
-                <p className="text-xs text-white/80 mb-3 m-0">Help others discover this reseller</p>
+                <p className="text-xs text-white/80 mb-3 m-0">Help others discover this store</p>
                 <button
                   onClick={() => setShowShareModal(true)}
                   className="w-full flex items-center justify-center gap-2 bg-white/20 border border-white/30 text-white text-xs font-bold py-2.5 rounded-[8px] hover:bg-white/30 transition-all cursor-pointer backdrop-blur-sm"
