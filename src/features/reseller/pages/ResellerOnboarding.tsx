@@ -166,7 +166,7 @@ const ResellerOnboarding: React.FC = () => {
       if (!fullName.trim()) errors.fullName = 'Full name is required';
       else if (fullName.trim().split(' ').length < 2) errors.fullName = 'Please enter your full name (First & Last Name)';
       if (!email.trim()) errors.email = 'Email address is required';
-      else if (!/^[a-z0-9]+@[a-z0-9]+\.[a-z]{2,}$/.test(email)) errors.email = 'Please enter a valid email address (e.g. name@example.com)';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email.trim())) errors.email = 'Please enter a valid email address (e.g. name@example.com)';
       if (!address.trim()) errors.address = 'Proper address is required';
       else if (address.length < 10) errors.address = 'Detailed address (min 10 characters) is required';
       if (!state) errors.state = 'State is required';
@@ -212,6 +212,11 @@ const ResellerOnboarding: React.FC = () => {
 
   const saveStepData = async (nextStep?: number) => {
     if (!validateStep(currentStep)) return;
+    if (nextStep && nextStep <= 7) {
+      setFormErrors({});
+      setCurrentStep(nextStep);
+      return;
+    }
     setLoading(true);
     try {
       let finalIdProofUrl = idProofUrl;
