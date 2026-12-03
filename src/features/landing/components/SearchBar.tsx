@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, ChevronDown, Loader2 } from 'lucide-react';
 import { productApi } from '@/features/product/services/product.api';
 import { ROUTES } from '@/shared/constants/routes';
+import env from '@/config/env';
+import resellerService from '@/features/reseller/services/reseller.service';
 
 interface SearchBarProps {
   categories: any[];
@@ -98,10 +100,26 @@ const SearchBar: React.FC<SearchBarProps> = ({ categories }) => {
       setLoading(true);
       setShowSuggestions(true);
       try {
-        const res = await productApi.getSuggestions(query, selectedCat);
-        setSuggestions(res);
-        setHighlightIndex(-1);
-        setSpellSuggestion(res.length === 0 ? findSpellSuggestion(query, candidateTerms) : null);
+        if (env.IS_DUKAANDAR) {
+          const mkt = await resellerService.getPublicMarketplace();
+          const ql = query.trim().toLowerCase();
+          const matched = (mkt.products || [])
+            .filter((p) => {
+              const catOk = selectedCat === 'All' || (p.category || '').toLowerCase() === selectedCat.toLowerCase();
+              const qOk = p.name.toLowerCase().includes(ql) || (p.category || '').toLowerCase().includes(ql);
+              return catOk && qOk;
+            })
+            .slice(0, 8)
+            .map((p) => ({ ...p, id: p.partnershipId, _id: p.partnershipId }));
+          setSuggestions(matched);
+          setHighlightIndex(-1);
+          setSpellSuggestion(null);
+        } else {
+          const res = await productApi.getSuggestions(query, selectedCat);
+          setSuggestions(res);
+          setHighlightIndex(-1);
+          setSpellSuggestion(res.length === 0 ? findSpellSuggestion(query, candidateTerms) : null);
+        }
       } catch {
         setSuggestions([]);
         setSpellSuggestion(null);
@@ -115,6 +133,11 @@ const SearchBar: React.FC<SearchBarProps> = ({ categories }) => {
   const doSearch = (searchQuery: string = query, correctedFrom?: string) => {
     const q = searchQuery.trim();
     if (!q && selectedCat === 'All') return;
+    if (env.IS_DUKAANDAR) {
+      navigate(q ? `/?search=${encodeURIComponent(q)}` : '/');
+      setShowSuggestions(false);
+      return;
+    }
     const params = new URLSearchParams();
     if (q) params.append('q', q);
     if (selectedCat !== 'All') params.append('category', selectedCat);
@@ -140,7 +163,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ categories }) => {
       if (highlightIndex >= 0) {
         e.preventDefault();
         const id = suggestions[highlightIndex].id || suggestions[highlightIndex]._id;
-        navigate(ROUTES.PRODUCT_DETAIL.replace(':id', id));
+        navigate(env.IS_DUKAANDAR ? `/dukaandar/product/${id}` : ROUTES.PRODUCT_DETAIL.replace(':id', id));
         setShowSuggestions(false);
       } else if (spellSuggestion) {
         doSearch(spellSuggestion, query);
@@ -154,7 +177,8 @@ const SearchBar: React.FC<SearchBarProps> = ({ categories }) => {
   };
 
   const handleSuggestionClick = (item: any) => {
-    navigate(ROUTES.PRODUCT_DETAIL.replace(':id', item.id || item._id));
+    const id = item.id || item._id;
+    navigate(env.IS_DUKAANDAR ? `/dukaandar/product/${id}` : ROUTES.PRODUCT_DETAIL.replace(':id', id));
     setShowSuggestions(false);
     setQuery('');
   };
