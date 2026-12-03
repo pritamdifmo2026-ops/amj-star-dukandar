@@ -533,11 +533,13 @@ const Navbar: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center shrink-0 border-l border-border pl-4 xl:pl-6 py-2.5">
-              <Link to="/verified-manufacturers" className="text-xs font-semibold text-heading no-underline whitespace-nowrap hover:text-primary">
-                Verified manufacturers
-              </Link>
-            </div>
+            {!env.IS_DUKAANDAR && (
+              <div className="flex items-center shrink-0 border-l border-border pl-4 xl:pl-6 py-2.5">
+                <Link to="/verified-manufacturers" className="text-xs font-semibold text-heading no-underline whitespace-nowrap hover:text-primary">
+                  Verified manufacturers
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>

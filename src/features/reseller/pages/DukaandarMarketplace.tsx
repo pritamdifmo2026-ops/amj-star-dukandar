@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, ShoppingCart, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '@/shared/layout/MainLayout';
@@ -11,6 +11,8 @@ type SortKey = 'newest' | 'price_asc' | 'price_desc';
 
 const DukaandarMarketplace: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlSearch = (searchParams.get('search') || '').trim().toLowerCase();
   const { addItem } = useDukaandarCart();
   const [products, setProducts] = useState<MarketplaceItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -30,13 +32,18 @@ const DukaandarMarketplace: React.FC = () => {
   }, []);
 
   const filtered = useMemo(() => {
-    const list = products.filter(
-      (p) => activeCategory === 'All' || (p.category || 'General') === activeCategory
-    );
+    const list = products.filter((p) => {
+      const catOk = activeCategory === 'All' || (p.category || 'General') === activeCategory;
+      const searchOk =
+        !urlSearch ||
+        p.name.toLowerCase().includes(urlSearch) ||
+        (p.category || '').toLowerCase().includes(urlSearch);
+      return catOk && searchOk;
+    });
     if (sortBy === 'price_asc') return [...list].sort((a, b) => Number(a.price) - Number(b.price));
     if (sortBy === 'price_desc') return [...list].sort((a, b) => Number(b.price) - Number(a.price));
     return list;
-  }, [products, activeCategory, sortBy]);
+  }, [products, activeCategory, sortBy, urlSearch]);
 
   const handleCardAction = (item: MarketplaceItem, goToCheckout: boolean) => {
     const minQty = item.moq || 1;
