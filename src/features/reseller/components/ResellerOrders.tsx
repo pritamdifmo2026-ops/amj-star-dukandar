@@ -745,23 +745,36 @@ const ResellerOrders: React.FC = () => {
                   </div>
                 )}
 
-                {['shipped', 'dispatched', 'awaiting_confirmation', 'completed'].includes(selected.status) ||
+                {['shipped', 'dispatched', 'awaiting_confirmation'].includes(selected.status) ||
                 (selected.orderLeg === 'RESELLER_LEG1' && selected.status === 'disputed') ? (
                   <div className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
                     <span className="text-xs font-medium text-slate-700">
                       {selected.orderLeg === 'RESELLER_LEG1'
-                        ? 'Need to report damaged/missing goods or raise/track a dispute with Supplier?'
-                        : 'Manage Buyer courier details or handle any post-delivery issue:'}
+                        ? selected.status === 'awaiting_confirmation'
+                          ? 'Delivered — 72-hour window active to confirm or raise a dispute with Supplier.'
+                          : 'Need to report damaged/missing goods or raise/track a dispute with Supplier?'
+                        : selected.status === 'awaiting_confirmation'
+                          ? 'Delivered — Buyer has 72 hours to confirm delivery or request return/dispute.'
+                          : 'Manage Buyer courier details or handle any post-delivery issue:'}
                     </span>
                     <Button variant="outline" onClick={() => openManageOrder(selected)}>
                       {selected.orderLeg === 'RESELLER_LEG1' ? 'Raise / Manage Dispute' : 'Manage Order & Disputes'}
+                    </Button>
+                  </div>
+                ) : selected.status === 'completed' ? (
+                  <div className="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <span className="text-xs font-medium text-emerald-800">
+                      Order completed — 72-hour return &amp; dispute window is closed.
+                    </span>
+                    <Button variant="outline" onClick={() => openManageOrder(selected)}>
+                      View Order Summary
                     </Button>
                   </div>
                 ) : null}
 
                 {selected.orderLeg === 'RESELLER_LEG1' && selected.status === 'awaiting_confirmation' && (
                   <div className="flex items-center justify-between gap-3 bg-teal-50 border border-teal-200 rounded-xl p-3">
-                    <span className="text-xs font-semibold text-teal-800">Supplier marked this Ship-to-Reseller order as delivered.</span>
+                    <span className="text-xs font-semibold text-teal-800">Supplier marked this Ship-to-Reseller order as delivered (auto-completes in 72h).</span>
                     <Button onClick={() => confirmLeg1Delivery(selected)} disabled={actionLoading}>
                       Confirm Delivery (Release Supplier Fee)
                     </Button>
