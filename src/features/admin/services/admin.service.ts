@@ -349,6 +349,8 @@ const adminService = {
     defaultPartnerSellerCommissionPercent?: number;
     defaultPartnerBuyerCommissionPercent?: number;
     defaultResellerCommissionPercent?: number;
+    resellerFreeActiveListings?: number;
+    resellerExtraListingFee?: number;
     allowedResellerSupplierTiers?: ('VERIFIED' | 'GAMMA' | 'BETA')[];
     tds194OEnabled?: boolean;
     tds194ORatePercent?: number;

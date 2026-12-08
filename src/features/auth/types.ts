@@ -30,7 +30,7 @@ export interface RegisterPayload {
   name: string;
   email?: string;
   phone?: string;
-  password: string;
+  password?: string;
   role: 'buyer' | 'reseller' | 'supplier' | 'partner';
   emailOtp?: string;
   phoneOtp?: string;
@@ -40,6 +40,23 @@ export interface RegisterPayload {
   applicationNote?: string;
   city?: string;
   state?: string;
+}
+
+export type BuyerOtpIntent = 'login' | 'checkout';
+
+export interface BuyerSendOtpResponse {
+  message: string;
+  type: 'email' | 'phone';
+  exists: boolean;
+}
+
+export interface BuyerVerifyOtpPayload {
+  identifier: string;
+  otp: string;
+  name?: string;
+  referralCode?: string;
+  partnerCode?: string;
+  intent?: BuyerOtpIntent;
 }
 
 export interface PartnerContactInfo {

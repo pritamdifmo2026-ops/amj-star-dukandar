@@ -1,13 +1,44 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Trash2, Minus, Plus, ArrowRight, Package, Store, ArrowLeft } from 'lucide-react';
+import { ShoppingCart, Trash2, Minus, Plus, ArrowRight, Package, Store, ArrowLeft, AlertTriangle } from 'lucide-react';
 import Navbar from '@/features/landing/components/Navbar';
 import Footer from '@/features/landing/components/Footer';
+import resellerService from '../services/reseller.service';
 import { useDukaandarCart } from '../utils/dukaandarCart';
 
 const DukaandarCart: React.FC = () => {
   const navigate = useNavigate();
   const { items, totalCount, subtotal, updateQuantity, removeItem } = useDukaandarCart();
+  const [liveStockMap, setLiveStockMap] = useState<Record<string, number> | null>(null);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    let cancelled = false;
+    resellerService
+      .getPublicMarketplace()
+      .then((res) => {
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        for (const p of res.products || []) {
+          map[p.partnershipId] = typeof p.stock === 'number' ? p.stock : 1;
+        }
+        setLiveStockMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [items.length]);
+
+  const getItemIssue = (item: (typeof items)[0]) => {
+    if (!liveStockMap) return null;
+    const avail = liveStockMap[item.partnershipId];
+    if (avail === undefined || avail <= 0) return 'Out of Stock — currently unavailable';
+    if (item.quantity > avail) return `Only ${avail} ${item.unit || 'pcs'} available`;
+    return null;
+  };
+
+  const hasUnavailableItem = items.some((item) => Boolean(getItemIssue(item)));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc]">
@@ -40,10 +71,15 @@ const DukaandarCart: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Cart Items */}
             <div className="lg:col-span-8 flex flex-col gap-3">
-              {items.map((item) => (
+              {items.map((item) => {
+                const issue = getItemIssue(item);
+                const availQty = liveStockMap ? liveStockMap[item.partnershipId] : undefined;
+                return (
                 <div
                   key={item.partnershipId}
-                  className="bg-white rounded-xl border border-[#e2e8f0] p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm"
+                  className={`bg-white rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm ${
+                    issue ? 'border-red-300 bg-red-50/40' : 'border-[#e2e8f0]'
+                  }`}
                 >
                   <div className="flex items-center gap-4 min-w-0 flex-1">
                     {item.image ? (
@@ -70,6 +106,11 @@ const DukaandarCart: React.FC = () => {
                       <div className="text-sm font-extrabold text-[#0f172a] mt-1">
                         ₹{item.price.toLocaleString('en-IN')} <span className="text-xs font-normal text-[#64748b]">/ {item.unit}</span>
                       </div>
+                      {issue && (
+                        <div className="inline-flex items-center gap-1 text-xs font-bold text-red-600 mt-1">
+                          <AlertTriangle size={12} /> {issue}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -85,8 +126,9 @@ const DukaandarCart: React.FC = () => {
                       <span className="w-10 text-center text-sm font-bold text-[#0f172a]">{item.quantity}</span>
                       <button
                         type="button"
+                        disabled={availQty !== undefined && item.quantity >= availQty}
                         onClick={() => updateQuantity(item.partnershipId, item.quantity + 1)}
-                        className="p-2 text-[#334155] hover:bg-[#f8fafc] border-none bg-transparent cursor-pointer"
+                        className="p-2 text-[#334155] hover:bg-[#f8fafc] border-none bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Plus size={14} />
                       </button>
@@ -108,7 +150,8 @@ const DukaandarCart: React.FC = () => {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Summary */}
@@ -127,10 +170,16 @@ const DukaandarCart: React.FC = () => {
                   <span>Estimated Subtotal</span>
                   <span>₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
+                {hasUnavailableItem && (
+                  <p className="text-xs font-semibold text-red-600 mb-3 m-0">
+                    Remove out-of-stock or adjust unavailable items before checkout.
+                  </p>
+                )}
                 <button
                   type="button"
+                  disabled={hasUnavailableItem}
                   onClick={() => navigate('/dukaandar/checkout')}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-white text-sm font-extrabold border-none cursor-pointer hover:opacity-95 shadow-sm"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-white text-sm font-extrabold border-none cursor-pointer hover:opacity-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Proceed to Checkout <ArrowRight size={16} />
                 </button>

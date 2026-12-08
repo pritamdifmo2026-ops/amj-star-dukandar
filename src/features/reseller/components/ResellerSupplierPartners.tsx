@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import resellerService from '../services/reseller.service';
 import apiClient from '@/api/client';
+import { getProcurementCostSummary, getEstimatedMarginRange, formatInr } from '../utils/resellerPricing';
 
 const thCls =
   'text-left px-4 py-3.5 text-[#94a3b8] text-[0.7rem] font-extrabold uppercase tracking-[0.1em] border-b border-[#f1f5f9]';
@@ -51,6 +52,11 @@ const ResellerSupplierPartners: React.FC = () => {
   const [supplierPartnerships, setSupplierPartnerships] = useState<any[]>([]);
   const [productRequests, setProductRequests] = useState<any[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [stockByProduct, setStockByProduct] = useState<Record<string, any>>({});
+  const [listingQuota, setListingQuota] = useState<{ freeLimit: number; extraListingFee: number }>({
+    freeLimit: 100,
+    extraListingFee: 10,
+  });
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -67,13 +73,23 @@ const ResellerSupplierPartners: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [supData, catRes] = await Promise.all([
+      const [supData, catRes, stockData, settingsRes] = await Promise.all([
         resellerService.getMySupplierPartnerships(),
         apiClient.get('/partnership/catalog'),
+        resellerService.getStockSummary().catch(() => ({ byProduct: {} })),
+        apiClient.get('/settings/platform').catch(() => ({ data: { settings: null } })),
       ]);
       setSupplierPartnerships(supData.supplierPartnerships || []);
       setProductRequests(supData.requests || []);
       setCatalogProducts(catRes.data?.products || []);
+      setStockByProduct(stockData?.byProduct || {});
+      const s = settingsRes?.data?.settings;
+      if (s) {
+        setListingQuota({
+          freeLimit: Number(s.resellerFreeActiveListings ?? 100),
+          extraListingFee: Number(s.resellerExtraListingFee ?? 10),
+        });
+      }
     } catch (err: any) {
       console.error('Failed to load supplier partnerships data', err);
       setFeedback({ type: 'error', message: err?.response?.data?.message || 'Failed to load suppliers.' });
@@ -257,6 +273,12 @@ const ResellerSupplierPartners: React.FC = () => {
     }
   };
 
+  const activeStorefrontCount = useMemo(
+    () => productRequests.filter((r: any) => r.status === 'APPROVED' && r.visible === true).length,
+    [productRequests]
+  );
+  const isFreeSlotAvailable = activeStorefrontCount < listingQuota.freeLimit;
+
   const handleListProduct = async (prod: any) => {
     const raw = Number(priceDrafts[prod._id] ?? prod.basePrice);
     const base = Number(prod.basePrice || 0);
@@ -274,8 +296,12 @@ const ResellerSupplierPartners: React.FC = () => {
     setBusyId(prod._id);
     setFeedback(null);
     try {
-      await resellerService.listProductToStorefront(prod._id, raw);
-      setFeedback({ type: 'success', message: `"${prod.name}" is now Live on your Storefront at ₹${raw}!` });
+      const res = await resellerService.listProductToStorefront(prod._id, raw);
+      const feeMsg =
+        Number(res?.listingFeeCharged || 0) > 0
+          ? ` (₹${res.listingFeeCharged} listing fee deducted from wallet)`
+          : ' (Free under your subscription quota)';
+      setFeedback({ type: 'success', message: `"${prod.name}" is now Live on your Storefront at ₹${raw}!${feeMsg}` });
       await fetchData();
     } catch (err: any) {
       setFeedback({
@@ -669,77 +695,123 @@ const ResellerSupplierPartners: React.FC = () => {
                 const draftVal = Number(priceDrafts[prod._id] ?? prod.basePrice);
                 const isOverCap = cap > 0 && draftVal > cap;
                 const isUnderBase = draftVal < Number(prod.basePrice || 0);
+                const cost = getProcurementCostSummary(prod);
+                const marginRange = getEstimatedMarginRange(draftVal, cost);
+                const inHandQty = Number(stockByProduct[String(prod._id)]?.inHandQty || 0);
 
                 return (
                   <div
                     key={prod._id}
-                    className={`flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-[10px] border ${
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 rounded-[12px] border ${
                       isLive ? 'border-[#a7f3d0] bg-[#f0fdf4]' : 'border-[#eef2f6] bg-[#fafbfc]'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       {prod.images?.[0] ? (
                         <img
                           src={prod.images[0]}
                           alt={prod.name}
-                          className="w-12 h-12 rounded-[8px] object-cover shrink-0 border border-[#e2e8f0]"
+                          className="w-14 h-14 rounded-[10px] object-cover shrink-0 border border-[#e2e8f0]"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-[8px] bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8] shrink-0">
-                          <Package size={18} />
+                        <div className="w-14 h-14 rounded-[10px] bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8] shrink-0">
+                          <Package size={20} />
                         </div>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <strong className="text-sm text-[#0f172a] truncate">{prod.name}</strong>
+                          <strong className="text-sm font-bold text-[#0f172a] leading-snug">{prod.name}</strong>
                           {isLive && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#059669] text-white">
-                              <CheckCircle2 size={10} /> Live on Storefront (₹{listed.sellingPrice})
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#059669] text-white whitespace-nowrap shrink-0">
+                              <CheckCircle2 size={11} /> Live on Storefront (₹{listed.sellingPrice})
+                            </span>
+                          )}
+                          {inHandQty > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] whitespace-nowrap shrink-0">
+                              In Stock: {inHandQty} {prod.unit || 'pcs'}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs text-[#64748b] block mt-0.5">
-                          Base: ₹{prod.basePrice?.toLocaleString('en-IN')}/{prod.unit || 'unit'}
-                          {prod.mrp ? ` • MRP: ₹${prod.mrp.toLocaleString('en-IN')}` : ` • Max Allowed: ₹${cap.toLocaleString('en-IN')}`}
-                          {` • MOQ: ${prod.resellerMoq || prod.moq || 1}`}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#64748b] mt-1">
+                          <span>
+                            Fixed Cost (incl. {cost.gstRate}% GST):{' '}
+                            <strong className="text-[#334155]">
+                              {formatInr(cost.fixedInclGst)}/{prod.unit || 'unit'}
+                            </strong>
+                          </span>
+                          <span>•</span>
+                          <span>{prod.mrp ? `MRP: ₹${prod.mrp.toLocaleString('en-IN')}` : `Max Allowed: ₹${cap.toLocaleString('en-IN')}`}</span>
+                          <span>•</span>
+                          <span>MOQ: {cost.resellerMoq}</span>
+                        </div>
                       </div>
                     </div>
 
                     {modalMode === 'list' ? (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div>
-                          <div className="flex items-center border border-[#cbd5e1] rounded-[8px] bg-white px-2 py-1">
-                            <span className="text-xs text-[#64748b] mr-1">₹</span>
-                            <input
-                              type="number"
-                              min={prod.basePrice || 1}
-                              max={cap || undefined}
-                              value={priceDrafts[prod._id] ?? ''}
-                              onChange={(e) =>
-                                setPriceDrafts((prev) => ({ ...prev, [prod._id]: e.target.value }))
-                              }
-                              className="w-20 text-xs font-bold text-[#0f172a] border-none outline-none bg-transparent"
-                            />
+                      <div className="flex flex-col items-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#e2e8f0]/70">
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-[#64748b]">
+                          Your Price (incl. {cost.gstRate}% GST)
+                        </span>
+                        <div className="flex items-center justify-end gap-2.5">
+                          <div>
+                            <div className="flex items-center border border-[#cbd5e1] rounded-[8px] bg-white px-2.5 py-1.5">
+                              <span className="text-xs text-[#64748b] mr-1">₹</span>
+                              <input
+                                type="number"
+                                min={prod.basePrice || 1}
+                                max={cap || undefined}
+                                value={priceDrafts[prod._id] ?? ''}
+                                onChange={(e) =>
+                                  setPriceDrafts((prev) => ({ ...prev, [prod._id]: e.target.value }))
+                                }
+                                className="w-20 text-sm font-bold text-[#0f172a] border-none outline-none bg-transparent"
+                              />
+                            </div>
+                            {(isOverCap || isUnderBase) && (
+                              <span className="text-[10px] text-[#dc2626] font-semibold block mt-0.5">
+                                {isOverCap ? `Max ₹${cap}` : `Min ₹${prod.basePrice}`}
+                              </span>
+                            )}
                           </div>
-                          {(isOverCap || isUnderBase) && (
-                            <span className="text-[10px] text-[#dc2626] font-semibold block mt-0.5">
-                              {isOverCap ? `Max ₹${cap}` : `Min ₹${prod.basePrice}`}
+                          <button
+                            type="button"
+                            disabled={busyId === prod._id || isOverCap || isUnderBase}
+                            onClick={() => handleListProduct(prod)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 disabled:opacity-50 cursor-pointer border-none whitespace-nowrap"
+                          >
+                            {busyId === prod._id
+                              ? 'Saving...'
+                              : isLive
+                              ? 'Update Price'
+                              : isFreeSlotAvailable
+                              ? 'List Free'
+                              : `List (₹${listingQuota.extraListingFee})`}
+                          </button>
+                        </div>
+                        <div className="text-[11px] text-right">
+                          {isLive ? (
+                            <span className="text-emerald-700 font-semibold">Already live (price update is free)</span>
+                          ) : isFreeSlotAvailable ? (
+                            <span className="text-emerald-700 font-semibold">
+                              Free slot ({activeStorefrontCount}/{listingQuota.freeLimit} active used)
+                            </span>
+                          ) : (
+                            <span className="text-amber-700 font-bold">
+                              Free quota full ({activeStorefrontCount}/{listingQuota.freeLimit}) · ₹{listingQuota.extraListingFee} wallet fee applies
                             </span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          disabled={busyId === prod._id || isOverCap || isUnderBase}
-                          onClick={() => handleListProduct(prod)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-primary text-white text-xs font-bold hover:opacity-95 disabled:opacity-50 cursor-pointer border-none"
-                        >
-                          {busyId === prod._id
-                            ? 'Saving...'
-                            : isLive
-                            ? 'Update Price'
-                            : 'List on Storefront'}
-                        </button>
+                        <div className="text-[11px] text-right text-[#64748b]">
+                          <span>Incl. {cost.gstRate}% GST: {formatInr(marginRange.includedGst)}</span>
+                          <span className="mx-1.5">•</span>
+                          <span className={marginRange.fixedMargin >= 0 ? 'font-bold text-[#059669]' : 'font-bold text-[#d97706]'}>
+                            Net Margin:{' '}
+                            {`${marginRange.fixedMargin >= 0 ? '+' : '-'}${formatInr(Math.abs(marginRange.fixedMargin))}`}
+                          </span>
+                          <span className="block text-[10px] text-[#94a3b8]">
+                            (vs Supplier {formatInr(cost.fixedInclGst)} incl. GST)
+                          </span>
+                        </div>
                       </div>
                     ) : (
                       <span className="text-xs font-semibold text-[#64748b] shrink-0">

@@ -250,6 +250,7 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
 
   const [reopenReason, setReopenReason] = useState('');
   const [showReopen, setShowReopen] = useState(false);
+  const [restockReturnedGoods, setRestockReturnedGoods] = useState(true);
 
   // When supplier views a dispute, lock resolutionMethod to buyer's requestedResolution
   useEffect(() => {
@@ -552,10 +553,18 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
   const handleReturnReceived = async () => {
     setBusy(true);
     try {
-      await orderApi.markReturnReceived(dispute._id);
+      const restockOpt =
+        order?.orderLeg === 'RESELLER_LEG2' && dispute.resolutionMethod === 'refund'
+          ? restockReturnedGoods
+          : undefined;
+      await orderApi.markReturnReceived(dispute._id, restockOpt);
       if (dispute.resolutionMethod === 'refund') {
         syncDispute({ exchangeStage: 'refund_pending', returnReceivedAt: new Date().toISOString() });
-        toast.success('Return received & validated. Please enter the refund UTR.');
+        toast.success(
+          restockOpt === true
+            ? 'Return received & restocked into your Inventory. Please enter the refund UTR.'
+            : 'Return received & validated. Please enter the refund UTR.'
+        );
       } else {
         syncDispute({ exchangeStage: 'return_received', returnReceivedAt: new Date().toISOString() });
         toast.success('Return received. Now dispatch the replacement.');
@@ -1902,7 +1911,23 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
                     )
                   ) : (
                     handedOver ? (
-                      <button onClick={handleReturnReceived} disabled={busy} className="w-full py-2.5 text-sm font-bold text-white bg-[#059669] rounded-[8px] border-none cursor-pointer hover:bg-[#047857] disabled:opacity-50">{busy ? 'Working…' : 'Validate & Mark Return Received (Quality/Quantity OK)'}</button>
+                      <div className="flex flex-col gap-2">
+                        {order?.orderLeg === 'RESELLER_LEG2' && dispute.resolutionMethod === 'refund' && (
+                          <label className="flex items-start gap-2 text-xs text-[#065f46] bg-[#ecfdf5] border border-[#a7f3d0] rounded-[8px] px-3 py-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={restockReturnedGoods}
+                              onChange={(e) => setRestockReturnedGoods(e.target.checked)}
+                              className="mt-0.5 accent-[#059669]"
+                            />
+                            <span>
+                              <strong>Restock returned goods into tracked usable Inventory</strong>
+                              <span className="block text-[11px] text-[#047857]">Uncheck if the returned items arrived damaged/unsellable (or reduce later in Inventory).</span>
+                            </span>
+                          </label>
+                        )}
+                        <button onClick={handleReturnReceived} disabled={busy} className="w-full py-2.5 text-sm font-bold text-white bg-[#059669] rounded-[8px] border-none cursor-pointer hover:bg-[#047857] disabled:opacity-50">{busy ? 'Working…' : 'Validate & Mark Return Received (Quality/Quantity OK)'}</button>
+                      </div>
                     ) : (
                       <p className="text-xs text-[#a16207] m-0 flex items-center gap-1.5"><Clock size={13} /> Waiting for the buyer to ship the original back.</p>
                     )
@@ -2078,7 +2103,23 @@ const OrderManage: React.FC<OrderManageProps> = ({ order: initialOrder, isSuppli
                         : `Pickup tracking sent (${dispute.returnTracking}). Waiting for the buyer to hand over the item.`}
                     </p>
                   ) : (
-                    <button onClick={handleReturnReceived} disabled={busy} className="w-full py-2.5 text-sm font-bold text-white bg-[#059669] rounded-[8px] border-none cursor-pointer hover:bg-[#047857] disabled:opacity-50">{busy ? 'Working…' : 'Validate & Mark Return Received (Quality/Quantity OK)'}</button>
+                    <div className="flex flex-col gap-2">
+                      {order?.orderLeg === 'RESELLER_LEG2' && dispute.resolutionMethod === 'refund' && (
+                        <label className="flex items-start gap-2 text-xs text-[#065f46] bg-[#ecfdf5] border border-[#a7f3d0] rounded-[8px] px-3 py-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={restockReturnedGoods}
+                            onChange={(e) => setRestockReturnedGoods(e.target.checked)}
+                            className="mt-0.5 accent-[#059669]"
+                          />
+                          <span>
+                            <strong>Restock returned goods into tracked usable Inventory</strong>
+                            <span className="block text-[11px] text-[#047857]">Uncheck if the returned items arrived damaged/unsellable.</span>
+                          </span>
+                        </label>
+                      )}
+                      <button onClick={handleReturnReceived} disabled={busy} className="w-full py-2.5 text-sm font-bold text-white bg-[#059669] rounded-[8px] border-none cursor-pointer hover:bg-[#047857] disabled:opacity-50">{busy ? 'Working…' : 'Validate & Mark Return Received (Quality/Quantity OK)'}</button>
+                    </div>
                   )
                 );
               })()}

@@ -16,7 +16,8 @@ import PartnerHelplineCard from './PartnerHelplineCard';
 
 const ATTRIBUTION_LABEL: Record<string, string> = {
   buyer_referred: 'Buyer',
-  supplier_referred: 'Seller',
+  reseller_referred: 'Reseller',
+  supplier_referred: 'Legacy Seller',
   both: 'Both sides',
 };
 
@@ -130,7 +131,7 @@ const PartnerOverview: React.FC<{
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">Channel 3 · Top Tier</div>
               <h4 className="text-xs font-extrabold text-[#0f172a] m-0 mt-0.5">Matched Network Trades</h4>
               <p className="text-[11px] text-[#64748b] m-0 mt-1 leading-relaxed">
-                Receive maximum dual-sided payout when a buyer you referred purchases from a seller you referred.
+                Receive maximum dual-sided payout when a buyer you referred purchases on Dukaandar from a reseller you referred.
               </p>
             </div>
           </div>

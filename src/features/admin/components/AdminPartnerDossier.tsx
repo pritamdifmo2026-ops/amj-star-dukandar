@@ -556,7 +556,8 @@ const AdminPartnerDossier: React.FC<{
                         <option value="all">All Attributions</option>
                         <option value="both">Both Parties Referred</option>
                         <option value="buyer_referred">Buyer Referred Only</option>
-                        <option value="supplier_referred">Reseller / Legacy Seller Referred</option>
+                        <option value="reseller_referred">Reseller Referred Only</option>
+                        <option value="supplier_referred">Legacy Seller Referred</option>
                       </select>
                     </div>
                   </div>
@@ -569,7 +570,7 @@ const AdminPartnerDossier: React.FC<{
                       <p className="text-[11px] text-slate-400 m-0 mt-1 max-w-md mx-auto">
                         {dealSearch || dealStatusFilter !== 'all' || dealAttributionFilter !== 'all'
                           ? 'No deals match your current filters. Try resetting search or status filters.'
-                          : 'No customer orders have been attributed to this partner network yet. As referred buyers and suppliers transact on AMJSTAR, full deal breakdowns will appear here.'}
+                          : 'No customer orders have been attributed to this partner network yet. As referred buyers and Dukaandar resellers transact on AMJSTAR, full deal breakdowns will appear here.'}
                       </p>
                     </div>
                   ) : (
@@ -606,9 +607,13 @@ const AdminPartnerDossier: React.FC<{
                                   <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                     Buyer Referred
                                   </span>
-                                ) : deal.attribution?.type === 'supplier_referred' ? (
+                                ) : deal.attribution?.type === 'reseller_referred' ? (
                                   <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
-                                    Seller Referred
+                                    Reseller Referred
+                                  </span>
+                                ) : deal.attribution?.type === 'supplier_referred' ? (
+                                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                                    Legacy Seller
                                   </span>
                                 ) : null}
 
@@ -636,7 +641,7 @@ const AdminPartnerDossier: React.FC<{
                                 </span>
                                 {deal.supplier.isReferredByThisPartner && (
                                   <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-orange-50 text-orange-700 border border-orange-200">
-                                    Partner Seller
+                                    {deal.supplier.isResellerStore ? 'Partner Reseller' : 'Legacy Seller'}
                                   </span>
                                 )}
                               </div>
@@ -751,9 +756,13 @@ const AdminPartnerDossier: React.FC<{
                               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                                 Buyer Referred
                               </span>
-                            ) : selectedDeal.attribution?.type === 'supplier_referred' ? (
+                            ) : selectedDeal.attribution?.type === 'reseller_referred' ? (
                               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
-                                Seller Referred
+                                Reseller Referred
+                              </span>
+                            ) : selectedDeal.attribution?.type === 'supplier_referred' ? (
+                              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                                Legacy Seller
                               </span>
                             ) : (
                               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
@@ -838,15 +847,15 @@ const AdminPartnerDossier: React.FC<{
                               >
                                 <div className="flex items-center justify-between gap-2 mb-2">
                                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                                    <Store size={11} className="text-orange-600" /> Seller / Supplier
+                                    <Store size={11} className="text-orange-600" /> {selectedDeal.supplier.isResellerStore ? 'Dukaandar (Reseller)' : 'Seller / Supplier'}
                                   </span>
                                   {selectedDeal.supplier.isReferredByThisPartner ? (
                                     <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-orange-100 text-orange-800 border border-orange-200">
-                                      Partner's Seller
+                                      {selectedDeal.supplier.isResellerStore ? "Partner's Reseller" : 'Legacy Referral'}
                                     </span>
                                   ) : (
                                     <span className="text-[9px] font-semibold uppercase px-1.5 py-0.2 rounded bg-slate-200/80 text-slate-600">
-                                      Platform Supplier
+                                      {selectedDeal.supplier.isResellerStore ? 'Platform Reseller' : 'Platform Supplier'}
                                     </span>
                                   )}
                                 </div>

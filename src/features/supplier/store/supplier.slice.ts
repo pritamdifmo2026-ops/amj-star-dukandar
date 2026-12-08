@@ -155,6 +155,7 @@ interface SupplierProfile {
   };
   logo?: string;
   referralCode?: string;
+  commissionRate?: number | null;
   listingFeeOverride?: ListingFeeOverride;
 }
 

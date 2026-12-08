@@ -18,6 +18,7 @@ import MessageModal from '@/shared/components/ui/MessageModal';
 import categoryService from '@/features/product/services/category.service';
 import SearchBar from './SearchBar';
 import MobileSearchOverlay from './MobileSearchOverlay';
+import { useDukaandarCart } from '@/features/reseller/utils/dukaandarCart';
 
 const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -65,6 +66,8 @@ const Navbar: React.FC = () => {
 
   const dispatch = useAppDispatch();
   const cartCount = useAppSelector(s => s.cart.items.length);
+  const { totalCount: dukaandarCartCount } = useDukaandarCart();
+  const effectiveCartCount = env.IS_DUKAANDAR ? dukaandarCartCount : cartCount;
   const isAuth = useAppSelector(s => s.auth.isAuthenticated);
   const user = useAppSelector(s => s.auth.user);
   const isSupplier = user?.role === 'supplier';
@@ -266,12 +269,12 @@ const Navbar: React.FC = () => {
                 </div>
               )}
               {isAuth && <NotificationBell />}
-              {(!isSupplier && !isResellerRole && !isAdmin) && (
+              {(env.IS_DUKAANDAR || (!isSupplier && !isResellerRole && !isAdmin)) && (
                 <div className="relative text-heading flex items-center cursor-pointer p-1.5 hover:text-primary transition-colors" onClick={() => navigate(env.IS_DUKAANDAR ? '/dukaandar/cart' : ROUTES.CART)} title="View Cart">
                   <ShoppingCart size={20} />
-                  {cartCount > 0 && (
+                  {effectiveCartCount > 0 && (
                     <span className="absolute -top-1 -right-1 bg-primary text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 leading-none shadow-xs">
-                      {cartCount > 99 ? '99+' : cartCount}
+                      {effectiveCartCount > 99 ? '99+' : effectiveCartCount}
                     </span>
                   )}
                 </div>
@@ -299,7 +302,7 @@ const Navbar: React.FC = () => {
                 className="flex-1 flex items-center bg-gray-50 border border-gray-200 rounded-full h-9 px-3 cursor-pointer shrink min-w-0"
               >
                 <Search size={14} className="text-gray-400 mr-1.5 shrink-0" />
-                <span className="text-gray-400 text-xs truncate">Search products, suppliers...</span>
+                <span className="text-gray-400 text-xs truncate">Search products...</span>
               </div>
 
               {/* Right actions: Avatar, Notification, Cart */}
@@ -395,12 +398,12 @@ const Navbar: React.FC = () => {
 
                 {isAuth && <NotificationBell />}
 
-                {(!isSupplier && !isResellerRole && !isAdmin) && (
+                {(env.IS_DUKAANDAR || (!isSupplier && !isResellerRole && !isAdmin)) && (
                   <div className="relative text-heading flex items-center cursor-pointer p-1 hover:text-primary transition-colors" onClick={() => navigate(env.IS_DUKAANDAR ? '/dukaandar/cart' : ROUTES.CART)} title="View Cart">
                     <ShoppingCart size={18} />
-                    {cartCount > 0 && (
+                    {effectiveCartCount > 0 && (
                       <span className="absolute -top-1 -right-1 bg-primary text-white text-[9px] font-bold rounded-full min-w-[16px] h-[16px] flex items-center justify-center px-0.5 leading-none shadow-xs">
-                        {cartCount > 99 ? '99+' : cartCount}
+                        {effectiveCartCount > 99 ? '99+' : effectiveCartCount}
                       </span>
                     )}
                   </div>
@@ -694,12 +697,12 @@ const Navbar: React.FC = () => {
           </div>
 
           {isAuth && (
-            <footer className="px-6 py-6 border-t border-border">
+            <div className="px-6 py-6 border-t border-border">
               <button onClick={handleSignOut}
                 className="w-full flex items-center justify-center gap-2 py-3.5 bg-red-50 text-red-500 border-none rounded-[6px] font-semibold cursor-pointer">
                 <LogOut size={18} /><span>Sign Out</span>
               </button>
-            </footer>
+            </div>
           )}
         </div>
       </div>

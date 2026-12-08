@@ -115,6 +115,8 @@ export interface PublicStoreData {
     category?: string;
     unit?: string;
     moq?: number;
+    gstRate?: number;
+    gstIncluded?: boolean;
   }>;
 }
 
@@ -174,6 +176,11 @@ const resellerService = {
     return response.data;
   },
 
+  removeProduct: async (partnershipId: string) => {
+    const response = await apiClient.delete(`/partnership/${partnershipId}`);
+    return response.data;
+  },
+
   // ─── Storefront ────────────────────────────────────────────────────────────
 
   updateStorefrontSettings: async (data: StorefrontSettings) => {
@@ -193,6 +200,9 @@ const resellerService = {
         category?: string;
         unit?: string;
         moq?: number;
+        stock?: number;
+        gstRate?: number;
+        gstIncluded?: boolean;
         store: {
           storeName: string;
           storeSlug: string;
@@ -313,6 +323,22 @@ const resellerService = {
     shippingAddress?: Record<string, any>;
   }) => {
     const response = await apiClient.post('/reseller/procurement', payload);
+    return response.data;
+  },
+
+  getStockSummary: async () => {
+    const response = await apiClient.get('/reseller/stock');
+    return response.data;
+  },
+
+  reduceStock: async (payload: {
+    productId?: string;
+    batchId?: string;
+    quantity: number;
+    reason: string;
+    note?: string;
+  }) => {
+    const response = await apiClient.post('/reseller/stock/reduce', payload);
     return response.data;
   },
 

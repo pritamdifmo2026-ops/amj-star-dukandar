@@ -12,6 +12,8 @@ export const ENDPOINTS = {
     FORGOT_PASSWORD_RESET: '/auth/forgot-password/reset',
     SEND_OTP: '/auth/send-otp',
     VERIFY_OTP: '/auth/verify-otp',
+    BUYER_SEND_OTP: '/auth/buyer/send-otp',
+    BUYER_VERIFY_OTP: '/auth/buyer/verify-otp',
   },
 
   // Products

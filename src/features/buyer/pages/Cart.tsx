@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { Trash2, Plus, Minus, ShoppingBag, ShoppingCart, ArrowRight, Bookmark, MapPin, Truck, AlertTriangle, Package } from 'lucide-react';
-import toast from 'react-hot-toast';
 import Navbar from '@/features/landing/components/Navbar';
 import Footer from '@/features/landing/components/Footer';
 import {
@@ -155,11 +154,6 @@ export const CartContent: React.FC = () => {
 
   const handleCheckout = () => {
     if (hasStockIssues || isMultiSupplier) return;
-    if (!user) {
-      toast('Please log in or create an account to proceed to checkout', { icon: '🔐' });
-      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CART)}`);
-      return;
-    }
     navigate(ROUTES.CHECKOUT);
   };
 

@@ -170,7 +170,7 @@ const PostRequirementSection: React.FC = () => {
               <h2 className="text-white text-[28px] font-bold leading-tight mb-2">
                 <span className="text-[#f97316]"> Get free quotes</span> <span className="text-white">from verified suppliers</span>
               </h2>
-              <p className="text-[#94a3b8] text-sm mb-6">Tell us what you need. Our sales team connects you instantly.</p>
+              <p className="text-slate-200 text-sm mb-6">Tell us what you need. Our sales team connects you instantly.</p>
               <div className="flex gap-8 max-lg:justify-center max-sm:gap-5">
                 {[
                   { icon: FileText, label: 'Tell us what\nYou Need' },
@@ -178,10 +178,10 @@ const PostRequirementSection: React.FC = () => {
                   { icon: Handshake, label: 'Seal\nthe Deal' },
                 ].map(({ icon: Icon, label }) => (
                   <div key={label} className="flex flex-col items-center gap-2">
-                    <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center">
+                    <div className="w-12 h-12 bg-white/15 rounded-full flex items-center justify-center">
                       <Icon size={22} className="text-[#f97316]" />
                     </div>
-                    <span className="text-[11px] text-[#94a3b8] text-center leading-tight whitespace-pre-line">{label}</span>
+                    <span className="text-[11px] font-medium text-slate-200 text-center leading-tight whitespace-pre-line">{label}</span>
                   </div>
                 ))}
               </div>

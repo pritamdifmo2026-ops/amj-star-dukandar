@@ -6,6 +6,7 @@ import apiClient from '@/api/client';
 import resellerService from '../services/reseller.service';
 import Modal from '@/shared/components/ui/Modal';
 import Pagination from '@/shared/components/ui/Pagination';
+import { getProcurementCostSummary, formatInr } from '../utils/resellerPricing';
 
 const thCls = "text-left px-4 py-3.5 text-[#94a3b8] text-[0.7rem] font-extrabold uppercase tracking-[0.1em] border-b border-[#f1f5f9]";
 const tdCls = "px-4 py-4 border-b border-[#f8fafc] text-sm text-[#334155]";
@@ -16,13 +17,14 @@ const ResellerBrowseProducts: React.FC = () => {
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [requestStatuses, setRequestStatuses] = useState<Record<string, string>>({});
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedSupplier, setSelectedSupplier] = useState('ALL');
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 8;
 
   useEffect(() => { fetchProducts(); fetchMyRequests(); }, []);
-  useEffect(() => { setCurrentPage(1); }, [searchTerm]);
+  useEffect(() => { setCurrentPage(1); }, [searchTerm, selectedSupplier]);
 
   const fetchProducts = async () => {
     try {
@@ -78,7 +80,29 @@ const ResellerBrowseProducts: React.FC = () => {
     }
   };
 
-  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()) || p.category.toLowerCase().includes(searchTerm.toLowerCase()));
+  const supplierMap = new Map<string, string>();
+  products.forEach((p) => {
+    const sup = p.supplierId;
+    const key = sup?._id || sup?.id || sup?.businessName;
+    if (key && sup?.businessName && !supplierMap.has(String(key))) {
+      supplierMap.set(String(key), String(sup.businessName));
+    }
+  });
+  const supplierOptions = Array.from(supplierMap.entries())
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const filteredProducts = products.filter((p) => {
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      !q ||
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.category || '').toLowerCase().includes(q) ||
+      (p.supplierId?.businessName || '').toLowerCase().includes(q);
+    const supKey = String(p.supplierId?._id || p.supplierId?.id || p.supplierId?.businessName || '');
+    const matchesSupplier = selectedSupplier === 'ALL' || supKey === selectedSupplier;
+    return matchesSearch && matchesSupplier;
+  });
   const totalItems = filteredProducts.length;
   const paginatedProducts = filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
@@ -91,14 +115,27 @@ const ResellerBrowseProducts: React.FC = () => {
 
   return (
     <div>
-      <div className="flex justify-between items-start gap-4 mb-6 max-md:flex-col">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+        <div className="min-w-0">
           <h2 className="text-2xl font-extrabold text-[#0f172a] m-0 mb-1">Discover Products</h2>
           <p className="text-sm text-[#64748b] m-0">Browse high-quality products from verified suppliers and request to add them to your storefront.</p>
         </div>
-        <div className="flex items-center gap-2 border border-[#e2e8f0] rounded-[10px] px-4 py-2.5 bg-white shadow-sm min-w-[280px] max-sm:min-w-0 max-sm:w-full focus-within:border-primary">
-          <Search size={18} className="text-[#94a3b8] shrink-0" />
-          <input className="border-none outline-none text-sm flex-1 bg-transparent text-[#1e293b] placeholder:text-[#94a3b8]" type="text" placeholder="Search by product name or category..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+        <div className="flex items-center gap-2.5 shrink-0 max-sm:flex-wrap max-sm:w-full">
+          <select
+            aria-label="Filter by Supplier"
+            value={selectedSupplier}
+            onChange={e => setSelectedSupplier(e.target.value)}
+            className="border border-[#e2e8f0] rounded-[10px] px-3.5 py-2.5 bg-white shadow-sm text-sm font-medium text-[#1e293b] outline-none focus:border-primary min-w-[165px] max-sm:flex-1 cursor-pointer"
+          >
+            <option value="ALL">All Suppliers ({supplierOptions.length})</option>
+            {supplierOptions.map(sup => (
+              <option key={sup.id} value={sup.id}>{sup.name}</option>
+            ))}
+          </select>
+          <div className="flex items-center gap-2 border border-[#e2e8f0] rounded-[10px] px-3.5 py-2.5 bg-white shadow-sm w-[275px] max-sm:w-full focus-within:border-primary">
+            <Search size={17} className="text-[#94a3b8] shrink-0" />
+            <input className="border-none outline-none text-sm flex-1 min-w-0 bg-transparent text-[#1e293b] placeholder:text-[#94a3b8]" type="text" placeholder="Search product, category, supplier..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          </div>
         </div>
       </div>
 
@@ -121,7 +158,9 @@ const ResellerBrowseProducts: React.FC = () => {
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    {['Product', 'Category', 'Price', 'Min. Order', 'Supplier', 'Actions'].map(h => <th key={h} className={thCls}>{h}</th>)}
+                    {['Product', 'Category', 'Your Cost (incl. GST)', 'Min. Order', 'Supplier', 'Actions'].map(h => (
+                      <th key={h} className={`${thCls} ${h === 'Actions' ? 'text-right' : ''}`}>{h}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -129,6 +168,10 @@ const ResellerBrowseProducts: React.FC = () => {
                     const productId = product._id || product.id;
                     const status = requestStatuses[productId];
                     const supplier = product.supplierId || {};
+                    const cost = getProcurementCostSummary(product);
+                    const mrpVal = Number(product.mrp || 0);
+                    const capVal = Number(product.resellerMaxPrice || 0);
+                    const maxCap = mrpVal > 0 && capVal > 0 ? Math.min(mrpVal, capVal) : mrpVal || capVal || Math.round(Number(product.basePrice || 0) * 1.5);
                     return (
                       <tr key={productId} className="hover:bg-[#fafbfc]">
                         <td className={tdCls}>
@@ -144,13 +187,40 @@ const ResellerBrowseProducts: React.FC = () => {
                         </td>
                         <td className={tdCls}><span className="bg-[#f1f5f9] text-[#475569] px-2.5 py-1 rounded-full text-xs font-semibold">{product.category}</span></td>
                         <td className={tdCls}>
-                          <span className="font-bold text-[#0f172a]">₹{product.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                          <span className="text-xs text-[#94a3b8] ml-1">/ {product.unit}</span>
+                          <div className="flex flex-wrap items-baseline gap-x-1.5">
+                            <span className="font-bold text-[#0f172a]">
+                              {formatInr(cost.fixedInclGst)}
+                            </span>
+                            <span className="text-xs text-[#94a3b8]">/ {product.unit}</span>
+                            {!cost.supGstIncluded && (
+                              <span className="text-xs font-medium text-[#64748b]">
+                                ({formatInr(product.basePrice)} on main site)
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-[#64748b] block mt-0.5">
+                            Fixed price incl. {cost.gstRate}% GST • Sell up to {formatInr(maxCap)}
+                          </span>
                         </td>
-                        <td className={tdCls}><span className="font-semibold">{product.moq} {product.unit}</span></td>
                         <td className={tdCls}>
-                          <span className="font-semibold text-[#334155] block text-sm">{supplier.businessName || 'Verified Supplier'}</span>
-                          <span className="flex items-center gap-1 text-xs text-[#94a3b8] mt-0.5"><MapPin size={10} /> {supplier.businessDetails?.city || 'India'}</span>
+                          <span className="font-semibold block">{cost.resellerMoq} {product.unit}</span>
+                          {product.resellerMoq && product.moq && product.resellerMoq !== product.moq && (
+                            <span className="text-[11px] text-[#94a3b8] block mt-0.5">Main site MOQ: {product.moq}</span>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const supKey = String(supplier._id || supplier.id || supplier.businessName || '');
+                              if (supKey) setSelectedSupplier(prev => prev === supKey ? 'ALL' : supKey);
+                            }}
+                            className="text-left bg-transparent border-none p-0 cursor-pointer group"
+                            title="Filter by this supplier"
+                          >
+                            <span className="font-semibold text-[#334155] group-hover:text-primary block text-sm">{supplier.businessName || 'Verified Supplier'}</span>
+                            <span className="flex items-center gap-1 text-xs text-[#94a3b8] mt-0.5"><MapPin size={10} /> {supplier.businessDetails?.city || 'India'}</span>
+                          </button>
                         </td>
                         <td className={`${tdCls} text-right`}>
                           {status ? <StatusBadge status={status} /> : (
@@ -185,11 +255,28 @@ const ResellerBrowseProducts: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5 mb-3 text-xs">
-                    <div className="flex justify-between"><span className="text-[#94a3b8]">Base Price</span><span className="font-bold text-primary">₹{product.basePrice?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <small className="text-[#94a3b8]">/ {product.unit}</small></span></div>
-                    <div className="flex justify-between"><span className="text-[#94a3b8]">Reseller MOQ</span><span className="font-semibold">{product.resellerMoq ?? product.moq ?? 1} {product.unit}</span></div>
-                    {product.resellerMaxPrice ? (
-                      <div className="flex justify-between"><span className="text-[#94a3b8]">Max Retail Price</span><span className="font-semibold">₹{product.resellerMaxPrice}</span></div>
-                    ) : null}
+                    {(() => {
+                      const cost = getProcurementCostSummary(product);
+                      const mrpVal = Number(product.mrp || 0);
+                      const capVal = Number(product.resellerMaxPrice || 0);
+                      const maxCap = mrpVal > 0 && capVal > 0 ? Math.min(mrpVal, capVal) : mrpVal || capVal || Math.round(Number(product.basePrice || 0) * 1.5);
+                      return (
+                        <>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[#94a3b8]">Fixed Cost (incl. {cost.gstRate}% GST)</span>
+                            <span className="font-bold text-primary text-right">
+                              {formatInr(cost.fixedInclGst)}{' '}
+                              <small className="text-[#94a3b8]">/ {product.unit}</small>{' '}
+                              {!cost.supGstIncluded && (
+                                <small className="text-[#64748b] font-medium">({formatInr(product.basePrice)} on main site)</small>
+                              )}
+                            </span>
+                          </div>
+                          <div className="flex justify-between"><span className="text-[#94a3b8]">Max Retail Price</span><span className="font-semibold">Up to {formatInr(maxCap)}</span></div>
+                          <div className="flex justify-between"><span className="text-[#94a3b8]">Reseller MOQ</span><span className="font-semibold">{cost.resellerMoq} {product.unit}</span></div>
+                        </>
+                      );
+                    })()}
                     <div className="flex justify-between"><span className="text-[#94a3b8]">Supplier</span><span className="font-semibold">{supplier.businessName || 'Verified'}</span></div>
                   </div>
                   <div>
@@ -213,21 +300,24 @@ const ResellerBrowseProducts: React.FC = () => {
           <div className="p-4 flex flex-col gap-4">
             <div className="bg-[#f8fafc] rounded-[8px] p-4">
               <h4 className="text-sm font-bold text-[#0f172a] m-0 mb-2">Product &amp; Pricing Details</h4>
-              <p className="text-sm text-[#475569] m-0"><strong>{selectedProduct.name}</strong> — ₹{selectedProduct.basePrice}/{selectedProduct.unit}</p>
-              <p className="text-xs text-[#64748b] mt-1 m-0">
-                Reseller MOQ: {selectedProduct.resellerMoq ?? selectedProduct.moq ?? 1} {selectedProduct.unit}
-                {selectedProduct.resellerMaxPrice ? ` · Max Retail Cap: ₹${selectedProduct.resellerMaxPrice}` : ''}
-              </p>
-              {Array.isArray(selectedProduct.resellerPriceTiers) && selectedProduct.resellerPriceTiers.length > 0 && (
-                <div className="mt-2 pt-2 border-t border-[#e2e8f0] text-xs text-[#475569] space-y-1">
-                  <span className="font-bold block">Quantity-Range Slabs:</span>
-                  {selectedProduct.resellerPriceTiers.map((t: any, idx: number) => (
-                    <div key={idx}>
-                      • {t.minQty}{t.maxQty ? `–${t.maxQty}` : '+'} {selectedProduct.unit}: <strong>₹{t.pricePerUnit}/{selectedProduct.unit}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {(() => {
+                const cost = getProcurementCostSummary(selectedProduct);
+                return (
+                  <>
+                    <p className="text-sm text-[#475569] m-0">
+                      <strong>{selectedProduct.name}</strong> — Fixed Cost:{' '}
+                      <strong>
+                        {formatInr(cost.fixedInclGst)}
+                      </strong>
+                      /{selectedProduct.unit} (incl. {cost.gstRate}% GST)
+                    </p>
+                    <p className="text-xs text-[#64748b] mt-1 m-0">
+                      Reseller MOQ: {cost.resellerMoq} {selectedProduct.unit} · Main-Site Buyer Price: {formatInr(selectedProduct.basePrice)}
+                      {selectedProduct.resellerMaxPrice ? ` · Selling Cap: ₹${selectedProduct.resellerMaxPrice}` : ''}
+                    </p>
+                  </>
+                );
+              })()}
             </div>
             <div className="bg-[#f8fafc] rounded-[8px] p-4">
               <h4 className="text-sm font-bold text-[#0f172a] m-0 mb-2">Supplier Information</h4>

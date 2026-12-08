@@ -1,11 +1,68 @@
 import env from '@/config/env';
 
 export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const clean = String(email || '').trim();
+  return !clean.includes('..') && /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(clean);
 }
 
 export function isValidPhone(phone: string): boolean {
-  return /^[6-9]\d{9}$/.test(phone);
+  const clean = String(phone || '').trim();
+  return /^[6-9]\d{9}$/.test(clean) && !/^(\d)\1{9}$/.test(clean) && !/^[6-9]0{9}$/.test(clean);
+}
+
+export function validateMobilePhone(raw: string): { valid: boolean; normalized: string; error?: string } {
+  const stripped = String(raw || '').trim().replace(/[\s()-]/g, '');
+  if (!stripped) {
+    return { valid: false, normalized: '', error: 'Please enter your 10-digit mobile number' };
+  }
+  const withCountry = stripped.match(/^(?:\+?91)(\d{10})$/);
+  const normalized = withCountry?.[1] ?? stripped;
+
+  if (!/^\d{10}$/.test(normalized)) {
+    return { valid: false, normalized: '', error: 'Mobile number must be exactly 10 digits' };
+  }
+  if (!/^[6-9]\d{9}$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized: '',
+      error: 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9',
+    };
+  }
+  if (/^(\d)\1{9}$/.test(normalized) || /^[6-9]0{9}$/.test(normalized)) {
+    return { valid: false, normalized: '', error: 'Please enter a valid active mobile number' };
+  }
+  return { valid: true, normalized };
+}
+
+export function validateEmailAddress(raw: string): { valid: boolean; normalized: string; error?: string } {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (!clean) {
+    return { valid: false, normalized: '', error: 'Please enter your email address' };
+  }
+  if (!isValidEmail(clean)) {
+    return { valid: false, normalized: '', error: 'Please enter a valid email address (e.g. you@example.com)' };
+  }
+  return { valid: true, normalized: clean };
+}
+
+export function validatePhoneOrEmail(
+  raw: string
+): { valid: boolean; kind: 'phone' | 'email' | null; normalized: string; error?: string } {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      kind: null,
+      normalized: '',
+      error: 'Please enter your 10-digit mobile number or email address',
+    };
+  }
+  if (trimmed.includes('@') || /[a-zA-Z]/.test(trimmed)) {
+    const res = validateEmailAddress(trimmed);
+    return { valid: res.valid, kind: 'email', normalized: res.normalized, ...(res.error ? { error: res.error } : {}) };
+  }
+  const res = validateMobilePhone(trimmed);
+  return { valid: res.valid, kind: 'phone', normalized: res.normalized, ...(res.error ? { error: res.error } : {}) };
 }
 
 export function isValidGSTIN(gstin: string): boolean {

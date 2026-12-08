@@ -14,7 +14,7 @@ interface ResellerOrder {
   supplierId?: { _id: string; name?: string; companyName?: string };
   linkedLeg1OrderId?: { _id: string; orderNumber: string; status: string; totalAmount?: number; trackingId?: string; courierName?: string };
   linkedLeg2OrderId?: { _id: string; orderNumber: string; status: string; totalAmount?: number };
-  items: Array<{ name: string; quantity: number; price: number; unit?: string; productId?: string }>;
+  items: Array<{ name: string; quantity: number; price: number; unit?: string; productId?: string; gstRate?: number; gstIncluded?: boolean }>;
   subtotal: number;
   shippingCost: number;
   totalAmount: number;
@@ -58,6 +58,7 @@ const TIMELINE_LABELS: Record<string, string> = {
 const ResellerOrders: React.FC = () => {
   const [orders, setOrders] = useState<ResellerOrder[]>([]);
   const [procurementOrders, setProcurementOrders] = useState<ResellerOrder[]>([]);
+  const [stockByProduct, setStockByProduct] = useState<Record<string, any>>({});
   const [activeLegTab, setActiveLegTab] = useState<'leg2' | 'leg1'>('leg2');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -88,6 +89,7 @@ const ResellerOrders: React.FC = () => {
       const data = await resellerService.getOrders();
       setOrders(data.orders || []);
       setProcurementOrders(data.procurementOrders || []);
+      setStockByProduct(data.stockByProduct || {});
     } catch (err) { console.error('Failed to fetch reseller orders', err); }
     finally { setLoading(false); }
   };
@@ -144,10 +146,18 @@ const ResellerOrders: React.FC = () => {
   };
 
   const openProcureModal = async (order: ResellerOrder) => {
-    const moq = Number(order.snapshot?.resellerMoq || 1);
+    const moq = Math.max(1, Number(order.snapshot?.resellerMoq || 1));
     const orderedQty = Number(order.items?.[0]?.quantity || 1);
+    const allocated = Number(order.snapshot?.stockAllocatedQty || 0);
+    const shortfall = typeof order.snapshot?.stockShortfallQty === 'number'
+      ? Math.max(0, order.snapshot.stockShortfallQty)
+      : Math.max(0, orderedQty - allocated);
+    if (shortfall <= 0) {
+      toast.success('This buyer order is already covered from your tracked in-hand inventory.');
+      return;
+    }
     const opts: string[] = order.snapshot?.resellerPaymentOptions || [];
-    setProcureQty(Math.max(moq, orderedQty));
+    setProcureQty(Math.max(moq, shortfall));
     setProcurePayOpt(opts[0] || 'PREPAID');
     setProcureTarget(order);
     try {
@@ -335,21 +345,30 @@ const ResellerOrders: React.FC = () => {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
-        {[
-          { label: 'Total Orders', val: String(orders.length), icon: <ShoppingBag size={20} />, cls: 'bg-blue-100 text-blue-800' },
-          { label: 'Active Orders', val: String(activeCount), icon: <Truck size={20} />, cls: 'bg-amber-100 text-amber-800' },
-          { label: 'Total Order Value', val: `₹${totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, icon: <IndianRupee size={20} />, cls: 'bg-green-100 text-green-800' },
-        ].map(stat => (
-          <div key={stat.label} className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{stat.label}</p>
-              <p className="text-2xl font-extrabold text-gray-900">{stat.val}</p>
-            </div>
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${stat.cls}`}>{stat.icon}</div>
+      {(() => {
+        const totalInHandUnits = Object.values(stockByProduct || {}).reduce(
+          (sum: number, item: any) => sum + Number(item?.inHandQty || 0),
+          0
+        );
+        return (
+          <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            {[
+              { label: 'Total Orders', val: String(orders.length), icon: <ShoppingBag size={20} />, cls: 'bg-blue-100 text-blue-800' },
+              { label: 'Active Orders', val: String(activeCount), icon: <Truck size={20} />, cls: 'bg-amber-100 text-amber-800' },
+              { label: 'Total Order Value', val: `₹${totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, icon: <IndianRupee size={20} />, cls: 'bg-green-100 text-green-800' },
+              { label: 'Tracked Inventory', val: `${totalInHandUnits} units`, icon: <ArrowRightLeft size={20} />, cls: 'bg-indigo-100 text-indigo-800' },
+            ].map(stat => (
+              <div key={stat.label} className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">{stat.label}</p>
+                  <p className="text-2xl font-extrabold text-gray-900">{stat.val}</p>
+                </div>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${stat.cls}`}>{stat.icon}</div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       {/* Orders table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
@@ -417,15 +436,29 @@ const ResellerOrders: React.FC = () => {
                               Accept
                             </button>
                           )}
-                          {order.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed'].includes(order.status) && !order.linkedLeg1OrderId && (
-                            <button
-                              type="button"
-                              onClick={() => openProcureModal(order)}
-                              className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
-                            >
-                              Order from Supplier
-                            </button>
-                          )}
+                          {order.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed'].includes(order.status) && !order.linkedLeg1OrderId && (() => {
+                            const ordQty = Number(order.items?.[0]?.quantity || 0);
+                            const allocQty = Number(order.snapshot?.stockAllocatedQty || 0);
+                            const gap = typeof order.snapshot?.stockShortfallQty === 'number'
+                              ? Math.max(0, order.snapshot.stockShortfallQty)
+                              : Math.max(0, ordQty - allocQty);
+                            if (gap <= 0) {
+                              return (
+                                <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#ecfdf5] text-[#059669] border border-[#bbf7d0]">
+                                  In-Hand Stock
+                                </span>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => openProcureModal(order)}
+                                className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
+                              >
+                                Order from Supplier
+                              </button>
+                            );
+                          })()}
                           <button
                             onClick={() => setSelected(order)}
                             className="text-xs font-bold text-primary bg-none border-none cursor-pointer hover:underline"
@@ -533,15 +566,47 @@ const ResellerOrders: React.FC = () => {
                   </tbody>
                   <tfoot className="bg-gray-50">
                     <tr>
-                      <td colSpan={3} className="px-4 py-2 text-right text-xs text-gray-500">Subtotal</td>
+                      <td colSpan={3} className="px-4 py-2 text-right text-xs text-gray-500">Taxable Subtotal</td>
                       <td className="px-4 py-2 text-right font-semibold text-gray-800">₹{selected.subtotal?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     </tr>
-                    <tr>
-                      <td colSpan={3} className="px-4 py-2 text-right text-xs text-gray-500">Shipping</td>
-                      <td className="px-4 py-2 text-right font-semibold text-gray-800">₹{selected.shippingCost?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || 0}</td>
-                    </tr>
+                    {(() => {
+                      const snap = selected.snapshot || {};
+                      const gstRate = Number(snap.gstRate ?? 18);
+                      const gstAmount = Number(snap.gstAmount ?? Math.max(0, (selected.totalAmount || 0) - (selected.subtotal || 0) - (selected.shippingCost || 0)));
+                      const gstType = snap.gstType;
+                      if (gstType === 'CGST_SGST' || (snap.cgstAmount > 0 || snap.sgstAmount > 0)) {
+                        const halfRate = Math.round((gstRate / 2) * 100) / 100;
+                        const cgst = Number(snap.cgstAmount ?? gstAmount / 2);
+                        const sgst = Number(snap.sgstAmount ?? gstAmount - cgst);
+                        return (
+                          <>
+                            <tr>
+                              <td colSpan={3} className="px-4 py-1.5 text-right text-xs text-gray-500">CGST ({halfRate}%)</td>
+                              <td className="px-4 py-1.5 text-right font-semibold text-gray-800">₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>
+                            <tr>
+                              <td colSpan={3} className="px-4 py-1.5 text-right text-xs text-gray-500">SGST ({halfRate}%)</td>
+                              <td className="px-4 py-1.5 text-right font-semibold text-gray-800">₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>
+                          </>
+                        );
+                      }
+                      const igst = Number(snap.igstAmount ?? gstAmount);
+                      return (
+                        <tr>
+                          <td colSpan={3} className="px-4 py-1.5 text-right text-xs text-gray-500">IGST ({gstRate}%)</td>
+                          <td className="px-4 py-1.5 text-right font-semibold text-gray-800">₹{igst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        </tr>
+                      );
+                    })()}
+                    {selected.shippingCost > 0 && (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-2 text-right text-xs text-gray-500">Shipping</td>
+                        <td className="px-4 py-2 text-right font-semibold text-gray-800">₹{selected.shippingCost.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      </tr>
+                    )}
                     <tr className="border-t border-gray-200">
-                      <td colSpan={3} className="px-4 py-3 text-right text-sm font-bold text-gray-900">Total</td>
+                      <td colSpan={3} className="px-4 py-3 text-right text-sm font-bold text-gray-900">Total (incl. GST)</td>
                       <td className="px-4 py-3 text-right text-base font-extrabold text-primary">₹{selected.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     </tr>
                   </tfoot>
@@ -583,18 +648,40 @@ const ResellerOrders: React.FC = () => {
                   </div>
                 )}
 
-                {selected.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed', 'shipped'].includes(selected.status) && (
+                {selected.orderLeg === 'RESELLER_LEG2' && ['processing', 'packed', 'shipped'].includes(selected.status) && (() => {
+                  const prodKey = String(selected.snapshot?.productId || selected.items?.[0]?.productId || '');
+                  const orderQty = Number(selected.items?.[0]?.quantity || 0);
+                  const allocQty = Number(selected.snapshot?.stockAllocatedQty || 0);
+                  const shortfall = typeof selected.snapshot?.stockShortfallQty === 'number'
+                    ? Math.max(0, selected.snapshot.stockShortfallQty)
+                    : Math.max(0, orderQty - allocQty);
+                  const inHandQty = Number(stockByProduct[prodKey]?.inHandQty || 0);
+                  const fulfilledFromStock = shortfall <= 0 || selected.snapshot?.stockFulfillmentSource === 'IN_HAND_STOCK';
+                  const actualProfit = selected.snapshot?.actualProfit;
+                  const actualCost = selected.snapshot?.actualTotalCostInclGst;
+                  return (
                   <div className="flex flex-col gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-700">2-Leg Fulfillment Actions</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-slate-700">2-Leg Fulfillment Actions</span>
+                        <span className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                          Tracked Surplus Stock: {inHandQty} {selected.items?.[0]?.unit || 'pcs'}
+                        </span>
+                      </div>
                       {!selected.linkedLeg1OrderId ? (
-                        <button
-                          type="button"
-                          onClick={() => openProcureModal(selected)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
-                        >
-                          <ArrowRightLeft size={13} /> 1-Click Procure from Supplier
-                        </button>
+                        fulfilledFromStock ? (
+                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                            Covered by Tracked Inventory (No Supplier Order Needed)
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openProcureModal(selected)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] cursor-pointer hover:bg-[#dbeafe]"
+                          >
+                            <ArrowRightLeft size={13} /> Procure Exact Qty ({Math.max(shortfall, Number(selected.snapshot?.resellerMoq || 1))})
+                          </button>
+                        )
                       ) : selected.linkedLeg1OrderId?.orderNumber ? (
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
                           Supplier Order: {selected.linkedLeg1OrderId.orderNumber} ({selected.linkedLeg1OrderId.status})
@@ -605,6 +692,20 @@ const ResellerOrders: React.FC = () => {
                         </span>
                       )}
                     </div>
+                    {(selected.snapshot?.stockFulfillmentSource === 'IN_HAND_STOCK' || selected.snapshot?.stockFulfillmentSource === 'LINKED_LEG1_BATCH' || actualProfit !== undefined) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-3 py-2">
+                        <span>
+                          FIFO Batch Cost (incl. GST): <strong>₹{Number(actualCost || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                        </span>
+                        {actualProfit !== undefined && (
+                          <span>
+                            Actual Net Profit: <strong className={actualProfit >= 0 ? 'text-emerald-700' : 'text-amber-700'}>
+                              {actualProfit >= 0 ? `+₹${actualProfit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `-₹${Math.abs(actualProfit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {selected.status === 'processing' && (
                       <Button onClick={() => handleLeg2Status(selected, 'packed')} disabled={actionLoading} className="w-fit">
                         Mark Packed
@@ -625,7 +726,8 @@ const ResellerOrders: React.FC = () => {
                       </Button>
                     )}
                   </div>
-                )}
+                  );
+                })()}
 
                 {selected.orderLeg === 'RESELLER_LEG2' && selected.status === 'disputed' && (
                   <div className="flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-xl p-3">
@@ -692,22 +794,50 @@ const ResellerOrders: React.FC = () => {
               Procure <strong>{procureTarget.items?.[0]?.name}</strong> from supplier with <strong>Ship-to-Reseller</strong> delivery. Supplier wallet commission is frozen independently.
             </p>
             {(() => {
-              const moq = Number(procureTarget.snapshot?.resellerMoq || 1);
-              const tiers: Array<{ minQty: number; maxQty?: number | null; pricePerUnit: number }> = procureTarget.snapshot?.resellerPriceTiers || [];
-              const matched = tiers.find(t => procureQty >= t.minQty && (t.maxQty == null || procureQty <= t.maxQty));
-              const unitPrice = matched ? matched.pricePerUnit : Number(procureTarget.snapshot?.basePrice || 0);
+              const moq = Math.max(1, Number(procureTarget.snapshot?.resellerMoq || 1));
+              const orderedQty = Number(procureTarget.items?.[0]?.quantity || 1);
+              const allocated = Number(procureTarget.snapshot?.stockAllocatedQty || 0);
+              const shortfall = typeof procureTarget.snapshot?.stockShortfallQty === 'number'
+                ? Math.max(0, procureTarget.snapshot.stockShortfallQty)
+                : Math.max(0, orderedQty - allocated);
+              const exactRequiredQty = Math.max(moq, shortfall);
+              const surplusQty = Math.max(0, exactRequiredQty - shortfall);
+              const unitPrice = Number(procureTarget.snapshot?.basePrice || 0);
               const payOpts: string[] = procureTarget.snapshot?.resellerPaymentOptions?.length
                 ? procureTarget.snapshot.resellerPaymentOptions
                 : ['PREPAID'];
               return (
                 <div className="flex flex-col gap-3">
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 text-xs text-amber-950 space-y-1">
+                    <div className="flex justify-between">
+                      <span>Buyer Shortfall Needed:</span>
+                      <strong>{shortfall} {procureTarget.items?.[0]?.unit || 'pcs'}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Seller MOQ:</span>
+                      <strong>{moq} {procureTarget.items?.[0]?.unit || 'pcs'}</strong>
+                    </div>
+                    {surplusQty > 0 && (
+                      <div className="text-[11px] text-amber-800 pt-1 border-t border-amber-200">
+                        Extra <strong>{surplusQty} {procureTarget.items?.[0]?.unit || 'pcs'}</strong> (due to MOQ) will be tracked automatically in your inventory for future buyer orders.
+                      </div>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-bold text-gray-600 block mb-1">Quantity (MOQ: {moq})</label>
-                      <input type="number" min={moq} value={procureQty} onChange={e => setProcureQty(Math.max(moq, Number(e.target.value) || moq))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+                      <label className="text-xs font-bold text-gray-600 block mb-1">Exact Procurement Qty</label>
+                      <input
+                        type="number"
+                        value={exactRequiredQty}
+                        readOnly
+                        disabled
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-bold bg-slate-100 text-slate-700 cursor-not-allowed"
+                      />
                     </div>
                     <div className="bg-slate-50 rounded-lg px-3 py-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Slab Unit Price</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">
+                        Fixed Unit Price
+                      </span>
                       <span className="text-sm font-extrabold text-slate-900">₹{unitPrice.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
@@ -732,10 +862,51 @@ const ResellerOrders: React.FC = () => {
                       ))}
                     </select>
                   </div>
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-800 flex justify-between">
-                    <span>Estimated Wholesale Total (excl. GST):</span>
-                    <strong>₹{(unitPrice * procureQty).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
-                  </div>
+                  {(() => {
+                    const gstRate = Number(procureTarget.snapshot?.gstRate ?? procureTarget.items?.[0]?.gstRate ?? 18);
+                    const gstIncluded = Boolean(procureTarget.snapshot?.procureGstIncluded ?? procureTarget.items?.[0]?.gstIncluded);
+                    const lineTotal = unitPrice * procureQty;
+                    const rawBase = gstIncluded ? (gstRate > 0 ? lineTotal / (1 + gstRate / 100) : lineTotal) : lineTotal;
+                    const baseAmt = Math.round(rawBase * 100) / 100;
+                    const gstAmt = Math.round((gstIncluded ? lineTotal - baseAmt : baseAmt * (gstRate / 100)) * 100) / 100;
+                    const finalTotal = Math.round((baseAmt + gstAmt) * 100) / 100;
+                    const chosenAddr = savedAddresses.find((a) => a._id === selectedAddressId);
+                    const supState = String(procureTarget.snapshot?.supplierState || '').trim().toLowerCase();
+                    const destState = String(chosenAddr?.state || procureTarget.snapshot?.resellerState || '').trim().toLowerCase();
+                    const isIntraState = !!(supState && destState && supState === destState);
+                    const halfRate = Math.round((gstRate / 2) * 100) / 100;
+                    const cgst = Math.round((gstAmt / 2) * 100) / 100;
+                    const sgst = Math.round((gstAmt - cgst) * 100) / 100;
+                    return (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 text-xs text-blue-900 flex flex-col gap-1.5">
+                        <div className="flex justify-between">
+                          <span className="text-blue-700">Taxable Subtotal:</span>
+                          <span className="font-semibold">₹{baseAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        {isIntraState ? (
+                          <>
+                            <div className="flex justify-between">
+                              <span className="text-blue-700">CGST ({halfRate}%):</span>
+                              <span className="font-semibold">₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-blue-700">SGST ({halfRate}%):</span>
+                              <span className="font-semibold">₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex justify-between">
+                            <span className="text-blue-700">IGST ({gstRate}%):</span>
+                            <span className="font-semibold">₹{gstAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between pt-1.5 border-t border-blue-200 text-sm font-extrabold text-blue-950">
+                          <span>Final Wholesale Total (incl. GST):</span>
+                          <span>₹{finalTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
                   <div className="flex gap-2 justify-end mt-2">
                     <Button variant="outline" onClick={() => setProcureTarget(null)} disabled={actionLoading}>Cancel</Button>
                     <Button onClick={submitProcurement} disabled={actionLoading}>

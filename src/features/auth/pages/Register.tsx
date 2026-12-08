@@ -6,6 +6,7 @@ import env from '@/config/env';
 import Input from '@/shared/components/ui/Input';
 import Button from '@/shared/components/ui/Button';
 import { ROUTES } from '@/shared/constants/routes';
+import { validateMobilePhone, validateEmailAddress } from '@/shared/utils/validators';
 import { useRegister } from '../hooks/useRegister';
 import { authApi } from '../services/auth.api';
 import type { RegisterPayload } from '../types';
@@ -24,27 +25,6 @@ const parseModeToRole = (mode: string | null): 'buyer' | 'reseller' | 'supplier'
 const Register: React.FC = () => {
   const { isAuthenticated, user } = useAppSelector(s => s.auth);
   const [searchParams, setSearchParams] = useSearchParams();
-
-  if (isAuthenticated && user) {
-    const roleRedirect: Record<string, string> = {
-      supplier: '/supplier/dashboard',
-      seller: '/supplier/dashboard',
-      reseller: '/reseller/dashboard',
-      partner: '/partner/dashboard',
-      admin: '/admin/dashboard',
-      superadmin: '/admin/dashboard',
-      subadmin: '/admin/dashboard',
-      buyer: '/',
-    };
-    const redirectParam = searchParams.get('redirect');
-    let targetUrl = roleRedirect[user.role] ?? '/';
-    if (redirectParam) {
-      targetUrl = redirectParam;
-    } else if (user.role === 'buyer' && (user.referredSupplierStoreUrl || user.referredBySupplier)) {
-      targetUrl = user.referredSupplierStoreUrl || `/store/${user.referredBySupplier}`;
-    }
-    return <Navigate to={targetUrl} replace />;
-  }
   const modeParam = searchParams.get('mode');
   // Map URL mode → internal role: 'seller' | 'supplier' → 'supplier', 'partner' → 'partner', etc.
   const initialRole = parseModeToRole(modeParam);
@@ -126,6 +106,12 @@ const Register: React.FC = () => {
 
   const canUseReferral = form.role === 'buyer' || form.role === 'reseller';
 
+  useEffect(() => {
+    if (refFromUrl) {
+      localStorage.setItem('amj_referral_code', refFromUrl);
+    }
+  }, [refFromUrl]);
+
   // Validate referral code in real-time (only for Buyer & Reseller signups)
   useEffect(() => {
     if (!canUseReferral) {
@@ -187,6 +173,27 @@ const Register: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { mutate: register, isPending } = useRegister();
 
+  if (isAuthenticated && user) {
+    const roleRedirect: Record<string, string> = {
+      supplier: '/supplier/dashboard',
+      seller: '/supplier/dashboard',
+      reseller: '/reseller/dashboard',
+      partner: '/partner/dashboard',
+      admin: '/admin/dashboard',
+      superadmin: '/admin/dashboard',
+      subadmin: '/admin/dashboard',
+      buyer: '/',
+    };
+    const redirectParam = searchParams.get('redirect');
+    let targetUrl = roleRedirect[user.role] ?? '/';
+    if (redirectParam) {
+      targetUrl = redirectParam;
+    } else if (user.role === 'buyer' && (user.referredSupplierStoreUrl || user.referredBySupplier)) {
+      targetUrl = user.referredSupplierStoreUrl || `/store/${user.referredBySupplier}`;
+    }
+    return <Navigate to={targetUrl} replace />;
+  }
+
   const verifyOtpInline = async (type: 'email' | 'phone', otpVal: string) => {
     const identifier = type === 'email' ? form.email : form.phone;
     try {
@@ -213,15 +220,11 @@ const Register: React.FC = () => {
   };
 
   const handleSendOtp = async (type: 'email' | 'phone') => {
-    const identifier = (type === 'email' ? form.email : form.phone).trim();
+    const rawIdentifier = (type === 'email' ? form.email : form.phone).trim();
+    const check = type === 'email' ? validateEmailAddress(rawIdentifier) : validateMobilePhone(rawIdentifier);
 
-    if (type === 'email' && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(identifier)) {
-      setErrors(prev => ({ ...prev, email: 'Please enter a valid email to send OTP' }));
-      return;
-    }
-
-    if (type === 'phone' && !/^\d{10}$/.test(identifier)) {
-      setErrors(prev => ({ ...prev, phone: 'Please enter a valid 10-digit phone to send OTP' }));
+    if (!check.valid) {
+      setErrors(prev => ({ ...prev, [type]: check.error || `Please enter a valid ${type}` }));
       return;
     }
 
@@ -229,11 +232,16 @@ const Register: React.FC = () => {
       if (type === 'email') setSendingEmailOtp(true);
       else setSendingPhoneOtp(true);
 
-      await authApi.sendRegisterOtp(type, identifier);
+      await authApi.sendRegisterOtp(type, check.normalized);
       toast.success(`OTP sent to your ${type}!`);
 
-      if (type === 'email') setEmailOtpSent(true);
-      else setPhoneOtpSent(true);
+      if (type === 'email') {
+        setForm(prev => ({ ...prev, email: check.normalized }));
+        setEmailOtpSent(true);
+      } else {
+        setForm(prev => ({ ...prev, phone: check.normalized }));
+        setPhoneOtpSent(true);
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to send OTP');
     } finally {
@@ -248,42 +256,37 @@ const Register: React.FC = () => {
 
     const isBuyer = form.role === 'buyer';
     const hasEmail = Boolean(form.email.trim());
-    const hasPhone = Boolean(form.phone.trim());
+    const phoneCheck = validateMobilePhone(form.phone);
+    const emailCheck = validateEmailAddress(form.email);
 
     if (isBuyer) {
-      if (!hasEmail && !hasPhone) {
-        newErrors.email = 'Please provide either an email or mobile number';
-        newErrors.phone = 'Please provide either an email or mobile number';
+      // Buyer: Phone + OTP mandatory (single identity across Main & Dukaandar sites), Email optional
+      if (!phoneCheck.valid) {
+        newErrors.phone = phoneCheck.error || 'Valid 10-digit mobile number is required';
+      } else if (!phoneOtpVerified) {
+        newErrors.phoneOtp = 'Please verify your phone OTP';
       }
       if (hasEmail) {
-        if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email.trim())) {
-          newErrors.email = 'Please enter a valid email address';
+        if (!emailCheck.valid) {
+          newErrors.email = emailCheck.error || 'Please enter a valid email address';
         } else if (!emailOtpVerified) {
           newErrors.emailOtp = 'Please verify your email OTP';
         }
       }
-      if (hasPhone) {
-        if (!/^\d{10}$/.test(form.phone.trim())) {
-          newErrors.phone = 'Valid 10-digit phone number is required';
-        } else if (!phoneOtpVerified) {
-          newErrors.phoneOtp = 'Please verify your phone OTP';
-        }
-      }
     } else {
-      // Supplier & Reseller: BOTH are strictly required
-      if (!hasEmail || !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email.trim())) {
-        newErrors.email = 'Please enter a valid email address';
+      // Supplier, Reseller & Partner: Email, Phone, both OTPs, and Password strictly required
+      if (!emailCheck.valid) {
+        newErrors.email = emailCheck.error || 'Please enter a valid email address';
       } else if (!emailOtpVerified) {
         newErrors.emailOtp = 'Please verify your email OTP';
       }
-      if (!hasPhone || !/^\d{10}$/.test(form.phone.trim())) {
-        newErrors.phone = 'Valid 10-digit phone number is required';
+      if (!phoneCheck.valid) {
+        newErrors.phone = phoneCheck.error || 'Valid 10-digit mobile number is required';
       } else if (!phoneOtpVerified) {
         newErrors.phoneOtp = 'Please verify your phone OTP';
       }
+      if (form.password.length < 8) newErrors.password = 'Password must be at least 8 characters';
     }
-
-    if (form.password.length < 8) newErrors.password = 'Password must be at least 8 characters';
     if (canUseReferral && referralCode.trim()) {
       if (!/^[A-Z0-9-_]{3,25}$/.test(referralCode.trim())) {
         newErrors.referralCode = 'Referral code must be 3-25 alphanumeric characters';
@@ -328,7 +331,7 @@ const Register: React.FC = () => {
       const phoneVal = form.phone.trim();
       const payload: RegisterPayload = {
         name: form.name.trim(),
-        password: form.password,
+        ...(form.role !== 'buyer' && form.password ? { password: form.password } : {}),
         role: form.role,
         ...(emailVal ? { email: emailVal, emailOtp: form.emailOtp } : {}),
         ...(phoneVal ? { phone: phoneVal, phoneOtp: form.phoneOtp } : {}),
@@ -357,14 +360,18 @@ const Register: React.FC = () => {
   const hasPhone = Boolean(form.phone.trim());
 
   const isSubmitDisabled = isBuyer
-    ? (!hasEmail && !hasPhone) || (hasEmail && !emailOtpSent) || (hasPhone && !phoneOtpSent)
+    ? !hasPhone || !phoneOtpSent || (hasEmail && !emailOtpSent)
     : (!emailOtpSent || !phoneOtpSent);
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 w-full animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="text-center">
         <h2 className="text-[22px] font-bold text-heading m-0 leading-tight">Create Account</h2>
-        <p className="text-[13px] text-muted mt-0.5 m-0">Join AMJSTAR as a buyer, supplier or partner</p>
+        <p className="text-[13px] text-muted mt-0.5 m-0">
+          {isBuyer
+            ? 'Quick signup with your mobile number & OTP — no password needed'
+            : 'Join AMJSTAR as a buyer, supplier or partner'}
+        </p>
       </div>
 
 
@@ -373,52 +380,7 @@ const Register: React.FC = () => {
 
         <div className="flex flex-col gap-1.5">
           <Input
-            label={form.role === 'buyer' ? "Email Address (Optional if phone provided)" : "Email Address"}
-            type="email"
-            name="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={form.email}
-            onChange={set('email')}
-            leftIcon={<Mail size={15} />}
-            fullWidth
-            required={form.role !== 'buyer'}
-            error={errors.email}
-            disabled={emailOtpSent}
-            rightIcon={
-              !emailOtpSent ? (
-                <button
-                  type="button"
-                  onClick={() => handleSendOtp('email')}
-                  disabled={sendingEmailOtp || !form.email.trim()}
-                  className="text-primary font-semibold text-xs whitespace-nowrap bg-transparent border-none cursor-pointer pr-1 hover:underline disabled:opacity-50"
-                >
-                  {sendingEmailOtp ? 'Sending...' : 'Send OTP'}
-                </button>
-              ) : null
-            }
-          />
-          {emailOtpSent && (
-            <div className="relative">
-              <Input
-                placeholder="Enter 6-digit Email OTP"
-                value={form.emailOtp}
-                onChange={set('emailOtp')}
-                fullWidth
-                required={Boolean(form.email.trim())}
-                error={errors.emailOtp}
-                maxLength={6}
-                disabled={emailOtpVerified || verifyingEmailOtp}
-              />
-              {verifyingEmailOtp && <span className="absolute right-3 top-[9px] w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>}
-              {emailOtpVerified && <span className="absolute right-3 top-[9px] text-green-600 font-bold text-sm">Verified</span>}
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Input
-            label={form.role === 'buyer' ? "Phone Number (Optional if email provided)" : "Phone Number"}
+            label="Phone Number"
             type="tel"
             name="tel"
             autoComplete="tel"
@@ -427,7 +389,7 @@ const Register: React.FC = () => {
             onChange={set('phone')}
             leftIcon={<Phone size={15} />}
             fullWidth
-            required={form.role !== 'buyer'}
+            required
             error={errors.phone}
             maxLength={10}
             disabled={phoneOtpSent}
@@ -451,7 +413,7 @@ const Register: React.FC = () => {
                 value={form.phoneOtp}
                 onChange={set('phoneOtp')}
                 fullWidth
-                required={Boolean(form.phone.trim())}
+                required
                 error={errors.phoneOtp}
                 maxLength={6}
                 disabled={phoneOtpVerified || verifyingPhoneOtp}
@@ -462,7 +424,54 @@ const Register: React.FC = () => {
           )}
         </div>
 
-        <Input label="Password" type="password" name="new-password" autoComplete="new-password" placeholder="Min. 8 characters" value={form.password} onChange={set('password')} leftIcon={<Lock size={15} />} fullWidth required error={errors.password} />
+        <div className="flex flex-col gap-1.5">
+          <Input
+            label={isBuyer ? "Email Address (Optional)" : "Email Address"}
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={form.email}
+            onChange={set('email')}
+            leftIcon={<Mail size={15} />}
+            fullWidth
+            required={!isBuyer}
+            error={errors.email}
+            disabled={emailOtpSent}
+            rightIcon={
+              !emailOtpSent && (!isBuyer || hasEmail) ? (
+                <button
+                  type="button"
+                  onClick={() => handleSendOtp('email')}
+                  disabled={sendingEmailOtp || !form.email.trim()}
+                  className="text-primary font-semibold text-xs whitespace-nowrap bg-transparent border-none cursor-pointer pr-1 hover:underline disabled:opacity-50"
+                >
+                  {sendingEmailOtp ? 'Sending...' : 'Send OTP'}
+                </button>
+              ) : null
+            }
+          />
+          {emailOtpSent && (
+            <div className="relative">
+              <Input
+                placeholder="Enter 6-digit Email OTP"
+                value={form.emailOtp}
+                onChange={set('emailOtp')}
+                fullWidth
+                required={hasEmail}
+                error={errors.emailOtp}
+                maxLength={6}
+                disabled={emailOtpVerified || verifyingEmailOtp}
+              />
+              {verifyingEmailOtp && <span className="absolute right-3 top-[9px] w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>}
+              {emailOtpVerified && <span className="absolute right-3 top-[9px] text-green-600 font-bold text-sm">Verified</span>}
+            </div>
+          )}
+        </div>
+
+        {!isBuyer && (
+          <Input label="Password" type="password" name="new-password" autoComplete="new-password" placeholder="Min. 8 characters" value={form.password} onChange={set('password')} leftIcon={<Lock size={15} />} fullWidth required error={errors.password} />
+        )}
 
         <div className="flex flex-col gap-1">
           <label className="text-[12.5px] font-medium text-body">I am a</label>

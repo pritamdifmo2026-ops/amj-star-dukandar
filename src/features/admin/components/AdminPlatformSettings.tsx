@@ -36,6 +36,8 @@ const AdminPlatformSettings: React.FC = () => {
     defaultPartnerSellerCommissionPercent: '15',
     defaultPartnerBuyerCommissionPercent: '10',
     defaultResellerCommissionPercent: '2',
+    resellerFreeActiveListings: '100',
+    resellerExtraListingFee: '10',
     tds194ORatePercent: '0.1',
     tds194ONoPanRatePercent: '5',
   });
@@ -58,6 +60,8 @@ const AdminPlatformSettings: React.FC = () => {
         defaultPartnerSellerCommissionPercent: String(settings.defaultPartnerSellerCommissionPercent ?? 15),
         defaultPartnerBuyerCommissionPercent: String(settings.defaultPartnerBuyerCommissionPercent ?? 10),
         defaultResellerCommissionPercent: String(settings.defaultResellerCommissionPercent ?? 2),
+        resellerFreeActiveListings: String(settings.resellerFreeActiveListings ?? 100),
+        resellerExtraListingFee: String(settings.resellerExtraListingFee ?? 10),
         tds194ORatePercent: String(settings.tds194ORatePercent ?? 0.1),
         tds194ONoPanRatePercent: String(settings.tds194ONoPanRatePercent ?? 5),
       });
@@ -104,6 +108,12 @@ const AdminPlatformSettings: React.FC = () => {
       toast.error('Default Dukaandar retail commission must be between 1% and 100%');
       return;
     }
+    const freeLimit = Number(form.resellerFreeActiveListings);
+    const extraFee = Number(form.resellerExtraListingFee);
+    if (!Number.isFinite(freeLimit) || freeLimit < 0 || !Number.isFinite(extraFee) || extraFee < 0) {
+      toast.error('Reseller free active listings and extra listing fee must be 0 or greater');
+      return;
+    }
     mutation.mutate();
   };
 
@@ -117,6 +127,8 @@ const AdminPlatformSettings: React.FC = () => {
       defaultPartnerSellerCommissionPercent: Number(form.defaultPartnerSellerCommissionPercent),
       defaultPartnerBuyerCommissionPercent: Number(form.defaultPartnerBuyerCommissionPercent),
       defaultResellerCommissionPercent: Number(form.defaultResellerCommissionPercent),
+      resellerFreeActiveListings: Math.floor(Number(form.resellerFreeActiveListings)),
+      resellerExtraListingFee: Number(form.resellerExtraListingFee),
       allowedResellerSupplierTiers: allowedResellerTiers as ('VERIFIED' | 'GAMMA' | 'BETA')[],
       tds194OEnabled,
       tds194ORatePercent: Number(form.tds194ORatePercent),
@@ -257,6 +269,36 @@ const AdminPlatformSettings: React.FC = () => {
             <p className="text-[11px] text-[#64748b] mt-1.5 m-0 leading-relaxed">
               Applied to Reseller → Buyer orders when a product&apos;s category does not have a custom commission rate set in Category Management.
             </p>
+            <div className="mt-3 pt-3 border-t border-amber-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Free Active Listings (For Resellers)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={form.resellerFreeActiveListings}
+                  onChange={e => setForm(p => ({ ...p, resellerFreeActiveListings: e.target.value }))}
+                  className={inputCls}
+                />
+                <p className="text-[11px] text-[#64748b] mt-1 m-0">
+                  Active storefront listings allowed free under reseller subscription (default 100).
+                </p>
+              </div>
+              <div>
+                <label className={labelCls}>Extra Listing Fee (₹ from Reseller Wallet)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={form.resellerExtraListingFee}
+                  onChange={e => setForm(p => ({ ...p, resellerExtraListingFee: e.target.value }))}
+                  className={inputCls}
+                />
+                <p className="text-[11px] text-[#64748b] mt-1 m-0">
+                  Charged per active listing beyond free limit (fails if wallet balance is low; default ₹10).
+                </p>
+              </div>
+            </div>
             <div className="mt-3 pt-3 border-t border-amber-200/70">
               <label className={labelCls}>Supplier Plans Allowed to Resell (Dukaandar)</label>
               <div className="flex flex-wrap gap-3">

@@ -14,12 +14,35 @@ import toast from 'react-hot-toast';
 import Navbar from '@/features/landing/components/Navbar';
 import Footer from '@/features/landing/components/Footer';
 import apiClient from '@/api/client';
+import { useAppSelector } from '@/store/hooks';
+import BuyerCheckoutAuthBanner from '@/features/auth/components/BuyerCheckoutAuthBanner';
 import resellerService from '../services/reseller.service';
 import { useDukaandarCart } from '../utils/dukaandarCart';
 
 const DukaandarCheckout: React.FC = () => {
   const navigate = useNavigate();
-  const { items, removeItemsByStore } = useDukaandarCart();
+  const { user, isAuthenticated } = useAppSelector((s) => s.auth);
+  const { items, removeItem, removeItemsByStore } = useDukaandarCart();
+  const [liveStockMap, setLiveStockMap] = useState<Record<string, number> | null>(null);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    let cancelled = false;
+    resellerService
+      .getPublicMarketplace()
+      .then((res) => {
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        for (const p of res.products || []) {
+          map[p.partnershipId] = typeof p.stock === 'number' ? p.stock : 1;
+        }
+        setLiveStockMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [items.length]);
 
   // Group cart items by Dukaandar storeSlug
   const storeGroups = React.useMemo(() => {
@@ -47,6 +70,13 @@ const DukaandarCheckout: React.FC = () => {
   const activeGroup = storeGroups.find((g) => g.store.storeSlug === selectedStoreSlug) || storeGroups[0];
   const activeItems = activeGroup?.items || [];
   const activeSubtotal = activeGroup?.subtotal || 0;
+  const outOfStockActiveItems = React.useMemo(() => {
+    if (!liveStockMap) return [];
+    return activeItems.filter((item) => {
+      const avail = liveStockMap[item.partnershipId];
+      return avail === undefined || avail <= 0 || item.quantity > avail;
+    });
+  }, [activeItems, liveStockMap]);
 
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('NEW');
@@ -68,7 +98,7 @@ const DukaandarCheckout: React.FC = () => {
   const primaryStore = activeGroup?.store;
   const opts = primaryStore?.buyerPaymentOptions || { prepaid: true, cod: false };
 
-  useEffect(() => {
+  const loadAddresses = React.useCallback((verifiedUser?: any) => {
     apiClient
       .get('/addresses')
       .then((res) => {
@@ -77,18 +107,30 @@ const DukaandarCheckout: React.FC = () => {
         if (list.length > 0) {
           const def = list.find((a: any) => a.isDefault) || list[0];
           setSelectedAddressId(def._id);
-          setAddressForm({
-            name: def.name || def.fullName || '',
-            phone: def.phone || '',
-            address: [def.addressLine1, def.addressLine2, def.street, def.address].filter(Boolean).join(', '),
-            city: def.city || '',
-            state: def.state || '',
-            pincode: def.pincode || def.postalCode || '',
-          });
+          setAddressForm((prev) => ({
+            name: def.name || def.fullName || prev.name || verifiedUser?.name || '',
+            phone: def.phone || prev.phone || verifiedUser?.phone || '',
+            address: [def.addressLine1, def.addressLine2, def.street, def.address].filter(Boolean).join(', ') || prev.address,
+            city: def.city || prev.city,
+            state: def.state || prev.state,
+            pincode: def.pincode || def.postalCode || prev.pincode,
+          }));
+        } else if (verifiedUser) {
+          setAddressForm((prev) => ({
+            ...prev,
+            name: prev.name || (verifiedUser.name && verifiedUser.name !== 'Buyer' ? verifiedUser.name : ''),
+            phone: prev.phone || verifiedUser.phone || '',
+          }));
         }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      loadAddresses(user);
+    }
+  }, [isAuthenticated, user, loadAddresses]);
 
   const handleSelectSaved = (id: string) => {
     setSelectedAddressId(id);
@@ -108,8 +150,21 @@ const DukaandarCheckout: React.FC = () => {
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addressForm.name.trim() || !addressForm.phone.trim() || !addressForm.address.trim() || !addressForm.city.trim() || !addressForm.pincode.trim()) {
+    if (!isAuthenticated || !user) {
+      toast.error('Please verify your mobile number via OTP above before placing your order.');
+      return;
+    }
+    const cleanPhone = addressForm.phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      toast.error('A valid 10-digit phone number is mandatory to place an order.');
+      return;
+    }
+    if (!addressForm.name.trim() || !addressForm.address.trim() || !addressForm.city.trim() || !addressForm.pincode.trim()) {
       toast.error('Please complete your delivery address.');
+      return;
+    }
+    if (outOfStockActiveItems.length > 0) {
+      toast.error('Some items in your cart are out of stock. Please remove them before placing your order.');
       return;
     }
     setSubmitting(true);
@@ -236,6 +291,16 @@ const DukaandarCheckout: React.FC = () => {
                     ))}
                   </div>
                 </div>
+              )}
+
+              {/* Inline Quick Mobile + OTP verification for unauthenticated buyers */}
+              {!isAuthenticated && (
+                <BuyerCheckoutAuthBanner
+                  phoneValue={addressForm.phone}
+                  nameValue={addressForm.name}
+                  onPhoneChange={(p) => setAddressForm((prev) => ({ ...prev, phone: p }))}
+                  onVerified={(u) => loadAddresses(u)}
+                />
               )}
 
               {/* 1. Delivery Address */}
@@ -424,23 +489,88 @@ const DukaandarCheckout: React.FC = () => {
               <div className="bg-white rounded-xl border border-[#e2e8f0] p-6 shadow-sm sticky top-24">
                 <h2 className="text-base font-extrabold text-[#0f172a] m-0 mb-4">Order Summary</h2>
                 <div className="flex flex-col gap-2.5 mb-4">
-                  {activeItems.map((item) => (
-                    <div key={item.partnershipId} className="flex justify-between text-xs text-[#334155]">
-                      <span className="truncate pr-2">{item.name} × {item.quantity}</span>
-                      <strong>₹{(item.price * item.quantity).toLocaleString('en-IN')}</strong>
+                  {activeItems.map((item) => {
+                    const avail = liveStockMap ? liveStockMap[item.partnershipId] : undefined;
+                    const isUnavail = liveStockMap !== null && (avail === undefined || avail <= 0 || item.quantity > avail);
+                    return (
+                      <div key={item.partnershipId} className="flex flex-col gap-1">
+                        <div className={`flex justify-between text-xs ${isUnavail ? 'text-red-600 font-semibold' : 'text-[#334155]'}`}>
+                          <span className="truncate pr-2">{item.name} × {item.quantity}</span>
+                          <strong>₹{(item.price * item.quantity).toLocaleString('en-IN')}</strong>
+                        </div>
+                        {isUnavail && (
+                          <div className="flex items-center justify-between text-[11px] text-red-600 font-semibold bg-red-50 px-2 py-1 rounded">
+                            <span>{avail === undefined || avail <= 0 ? 'Out of stock' : `Only ${avail} left`}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeItem(item.partnershipId)}
+                              className="text-red-700 underline bg-transparent border-none cursor-pointer p-0 text-[11px] font-bold"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {(() => {
+                  const storeState = String((primaryStore as any)?.state || '').trim().toLowerCase();
+                  const destState = String(addressForm.state || '').trim().toLowerCase();
+                  const isIntra = !!(storeState && destState && storeState === destState);
+                  const rates = new Set(activeItems.map((i: any) => Number(i.gstRate ?? 18)));
+                  const singleRate = rates.size === 1 ? Array.from(rates)[0] : null;
+                  const { totalTaxable } = activeItems.reduce(
+                    (acc, item: any) => {
+                      const line = Number(item.price || 0) * Number(item.quantity || 1);
+                      const rate = Number(item.gstRate ?? 18);
+                      const base = rate > 0 ? line / (1 + rate / 100) : line;
+                      acc.totalTaxable += Math.round(base * 100) / 100;
+                      return acc;
+                    },
+                    { totalTaxable: 0 }
+                  );
+                  const taxableAmt = Math.round(totalTaxable * 100) / 100;
+                  const gstAmt = Math.round((activeSubtotal - taxableAmt) * 100) / 100;
+                  const halfRate = singleRate !== null ? Math.round((singleRate / 2) * 100) / 100 : null;
+                  const cgst = Math.round((gstAmt / 2) * 100) / 100;
+                  const sgst = Math.round((gstAmt - cgst) * 100) / 100;
+                  return (
+                    <div className="border-t border-[#f1f5f9] pt-3 mb-5 flex flex-col gap-1.5">
+                      <div className="flex justify-between text-xs text-[#64748b]">
+                        <span>Taxable Value</span>
+                        <span>₹{taxableAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      {isIntra ? (
+                        <>
+                          <div className="flex justify-between text-xs text-[#64748b]">
+                            <span>CGST {halfRate !== null ? `(${halfRate}% included)` : '(included)'}</span>
+                            <span>₹{cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                          </div>
+                          <div className="flex justify-between text-xs text-[#64748b]">
+                            <span>SGST {halfRate !== null ? `(${halfRate}% included)` : '(included)'}</span>
+                            <span>₹{sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex justify-between text-xs text-[#64748b]">
+                          <span>IGST {singleRate !== null ? `(${singleRate}% included)` : '(included)'}</span>
+                          <span>₹{gstAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-base font-extrabold text-[#0f172a] pt-2 border-t border-[#f1f5f9]">
+                        <span>Total (incl. GST)</span>
+                        <span>₹{activeSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
                     </div>
-                  ))}
-                </div>
-                <div className="border-t border-[#f1f5f9] pt-3 mb-5 flex justify-between text-base font-extrabold text-[#0f172a]">
-                  <span>Subtotal (excl. GST)</span>
-                  <span>₹{activeSubtotal.toLocaleString('en-IN')}</span>
-                </div>
+                  );
+                })()}
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full py-3 rounded-xl bg-[#2563eb] text-white text-sm font-extrabold border-none cursor-pointer hover:bg-[#1d4ed8] disabled:opacity-60 shadow-sm"
+                  disabled={submitting || outOfStockActiveItems.length > 0}
+                  className="w-full py-3 rounded-xl bg-[#2563eb] text-white text-sm font-extrabold border-none cursor-pointer hover:bg-[#1d4ed8] disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
                 >
-                  {submitting ? 'Placing Order...' : 'Place Order'}
+                  {submitting ? 'Placing Order...' : outOfStockActiveItems.length > 0 ? 'Out of Stock Items in Cart' : 'Place Order'}
                 </button>
                 <p className="text-[11px] text-[#64748b] flex items-center justify-center gap-1 mt-3 mb-0">
                   <ShieldCheck size={13} className="text-[#059669]" /> Protected by AMJSTAR Dukaandar

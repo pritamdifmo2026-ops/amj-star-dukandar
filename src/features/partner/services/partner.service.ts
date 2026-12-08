@@ -114,7 +114,7 @@ export interface PartnerCommissionItem {
   dealBracket?: string;
   partnerSharePercent?: number;
   earnedAmount: number;
-  attributionType: 'buyer_referred' | 'supplier_referred' | 'both';
+  attributionType: 'buyer_referred' | 'reseller_referred' | 'supplier_referred' | 'both';
   status: 'pending' | 'cleared' | 'reversed';
   clearedAt?: string;
   reversedReason?: string;
@@ -339,6 +339,7 @@ export interface AdminPartnerDealSupplier {
   email?: string;
   phone?: string;
   tier?: string;
+  isResellerStore?: boolean;
   isReferredByThisPartner: boolean;
 }
 
@@ -366,7 +367,7 @@ export interface AdminPartnerDeal {
   buyer: AdminPartnerDealBuyer;
   supplier: AdminPartnerDealSupplier;
   attribution: {
-    type: 'both' | 'buyer_referred' | 'supplier_referred' | 'attributed';
+    type: 'both' | 'buyer_referred' | 'reseller_referred' | 'supplier_referred' | 'attributed';
     narrative: string;
   };
   commission: AdminPartnerDealCommission;

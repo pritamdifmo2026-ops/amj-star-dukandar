@@ -10,6 +10,7 @@ export interface DukaandarCartItem {
   moq: number;
   unit: string;
   category?: string;
+  gstRate?: number;
   quantity: number;
   store: {
     storeName: string;

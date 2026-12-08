@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logout } from '@/features/auth/store/auth.slice';
-import { LayoutDashboard, ShoppingBag, CreditCard, History, LogOut, TrendingUp, Package, Users, Search, ArrowUpRight, Menu, Bell, Mail, LifeBuoy, Store, UserPlus, BarChart3, Settings as SettingsIcon, Handshake, Zap, Lock, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, CreditCard, History, LogOut, TrendingUp, Package, Users, Search, ArrowUpRight, Menu, Bell, Mail, LifeBuoy, Store, UserPlus, BarChart3, Settings as SettingsIcon, Handshake, Zap, Lock, AlertTriangle, Archive } from 'lucide-react';
 import Sidebar, { type MenuItem } from '@/shared/components/layout/Sidebar';
 import logo from '@/assets/logoo.png';
 import Modal from '@/shared/components/ui/Modal';
@@ -17,6 +17,7 @@ import ResellerPerformance from '../components/ResellerPerformance';
 import ResellerActionCenter from '../components/ResellerActionCenter';
 import ResellerLeads from '../components/ResellerLeads';
 import ResellerOrders from '../components/ResellerOrders';
+import ResellerInventory from '../components/ResellerInventory';
 import ResellerPayouts from '../components/ResellerPayouts';
 import ResellerSubscription from '../components/ResellerSubscription';
 import resellerService, { hasActiveResellerSubscription } from '../services/reseller.service';
@@ -43,6 +44,7 @@ const dispatch = useAppDispatch();
     { id: 'leads', label: 'Leads', icon: UserPlus },
     { id: 'browse', label: 'Browse Products', icon: Search },
     { id: 'my-products', label: 'My Products', icon: Package },
+    { id: 'inventory', label: 'Inventory', icon: Archive },
     { id: 'supplier-partners', label: 'Supplier Partnership', icon: Handshake },
     { id: 'orders', label: 'Customer Orders', icon: ShoppingBag },
   ];
@@ -311,6 +313,7 @@ const dispatch = useAppDispatch();
             {activeView === 'tasks' && <ResellerActionCenter />}
             {activeView === 'browse' && <ResellerBrowseProducts />}
             {activeView === 'my-products' && <ResellerMyProducts />}
+            {activeView === 'inventory' && <ResellerInventory />}
             {activeView === 'orders' && <ResellerOrders />}
             {activeView === 'payouts' && <ResellerPayouts />}
             {activeView === 'performance' && <ResellerPerformance />}

@@ -8,6 +8,7 @@ import {
 import { buyerProfileApi } from '../services/buyer-profile.api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setCredentials } from '@/features/auth/store/auth.slice';
+import env from '@/config/env';
 import BuyerHelpDeskCard from './BuyerHelpDeskCard';
 import KycField, { type KycDocValue } from '@/shared/components/ui/KycField';
 import { validateKycFieldValue, resolveKycDocUrl } from '@/shared/utils/validators';
@@ -313,8 +314,9 @@ const AccountOverviewSection: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════
-          CARD 1 — Business Verification
+          CARD 1 — Business Verification (Main Site only — hidden on Dukaandar retail site)
       ══════════════════════════════════════════════════ */}
+      {!env.IS_DUKAANDAR && (
       <div className="bg-white border border-[#eef2f6] rounded-[16px] shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_20px_rgba(0,0,0,0.07)] transition-all overflow-hidden">
 
         {/* Card header */}
@@ -493,6 +495,7 @@ const AccountOverviewSection: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* ══════════════════════════════════════════════════
           CARD 2 — Enter Your Requirement

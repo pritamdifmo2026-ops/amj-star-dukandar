@@ -4,6 +4,8 @@ import Button from '@/shared/components/ui/Button';
 import LiveUpdateModal from './LiveUpdateModal';
 import ShareModal from '@/shared/components/ui/ShareModal';
 import { formatProductShareText } from '@/shared/utils/ogImage';
+import { useAppSelector } from '@/store/hooks';
+import { getSupplierFixedPriceMetrics, formatInr } from '@/features/reseller/utils/resellerPricing';
 
 const isLowStock = (p: any) =>
   typeof p.stock === 'number' && typeof p.moq === 'number' && p.moq > 0 && p.stock <= p.moq * 1.5;
@@ -36,6 +38,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
   const [liveUpdateProduct, setLiveUpdateProduct] = useState<any | null>(null);
   const [unpublishTarget, setUnpublishTarget] = useState<any | null>(null);
   const [shareProduct, setShareProduct] = useState<any | null>(null);
+  const supplierCommissionRate = useAppSelector((s) => s.supplier?.profile?.commissionRate ?? null);
 
   if (loading) return <p>Loading products...</p>;
 
@@ -55,13 +58,22 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
       <table className="w-full border-collapse">
         <thead>
           <tr>
-            {['Product', 'Price', 'MOQ', 'Status', 'Actions'].map(h => (
+            {['Product', 'Fixed Price', 'Est. Revenue', 'MOQ', 'Status', 'Actions'].map(h => (
               <th key={h} className="text-left px-4 py-4 text-[#94a3b8] text-[0.7rem] font-extrabold uppercase tracking-[0.1em] border-b border-[#f1f5f9]">{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {products.map((product, idx) => (
+          {products.map((product, idx) => {
+            const metrics = getSupplierFixedPriceMetrics({
+              basePrice: product.basePrice ?? product.price,
+              gstRate: product.gstRate ?? 18,
+              gstIncluded: product.gstIncluded ?? false,
+              resellerMoq: product.resellerMoq ?? product.moq ?? 1,
+              stock: product.stock ?? 0,
+              commissionRate: supplierCommissionRate,
+            });
+            return (
             <tr key={product.id || product._id || `prod-${idx}`} className="hover:bg-[#fafbfc]">
               <td className="px-4 py-5 border-b border-[#f8fafc] text-[0.95rem] text-[#334155]">
                 <div className="flex items-center gap-4">
@@ -91,7 +103,28 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
                   </div>
                 </div>
               </td>
-              <td className="px-4 py-5 border-b border-[#f8fafc] text-[0.95rem] text-[#334155]">₹{product.basePrice}</td>
+              <td className="px-4 py-5 border-b border-[#f8fafc] text-[0.95rem] text-[#334155]">
+                <span className="font-bold text-[#0f172a] block">{formatInr(product.basePrice ?? product.price)} <small className="text-xs font-normal text-[#64748b]">/ {product.unit || 'pc'}</small></span>
+                <span className="text-[11px] text-[#64748b] block mt-0.5">
+                  {product.gstIncluded ? 'Incl.' : `+ ${product.gstRate ?? 18}%`} GST ({formatInr(metrics.inclGstPerUnit)} gross)
+                </span>
+                {product.allowResale && (
+                  <span className="inline-block text-[10px] font-bold text-[#c2410c] bg-[#fff7ed] border border-[#fed7aa] px-1.5 py-0.5 rounded mt-1">
+                    Reseller Fixed • MOQ {product.resellerMoq ?? product.moq ?? 1}
+                  </span>
+                )}
+              </td>
+              <td className="px-4 py-5 border-b border-[#f8fafc] text-[0.95rem] text-[#334155]">
+                <span className="font-bold text-[#059669] block">
+                  {formatInr(metrics.netRevenuePerUnit)} <small className="text-xs font-normal text-[#64748b]">/ {product.unit || 'pc'}</small>
+                </span>
+                <span className="text-[11px] text-[#64748b] block mt-0.5">
+                  {metrics.commissionPercent !== null
+                    ? `Net after ${metrics.commissionPercent}% fee`
+                    : 'Taxable payout/unit'}
+                  {Number(product.stock || 0) > 0 ? ` · Stock: ${formatInr(metrics.revenueAtStock)}` : ''}
+                </span>
+              </td>
               <td className="px-4 py-5 border-b border-[#f8fafc] text-[0.95rem] text-[#334155]">{product.moq} {product.unit}</td>
               <td className="px-4 py-5 border-b border-[#f8fafc]">
                 <span className={`px-3 py-1.5 rounded-[8px] text-[0.7rem] font-extrabold uppercase tracking-[0.05em] ${statusCls[product.status?.toLowerCase() || 'pending'] || statusCls.pending}`}>
@@ -102,15 +135,14 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
                 <div className="flex flex-col gap-2 w-fit">
                   {/* Top row: edit/update + publish/unpublish/info */}
                   <div className="flex gap-2">
-                    {product.status === 'APPROVED' ? (
-                      <button onClick={() => setLiveUpdateProduct(product)} title="Update stock / price / MOQ" className="w-[34px] h-[34px] flex items-center justify-center rounded-[10px] bg-[#f1f5f9] text-primary border border-[#e2e8f0] cursor-pointer hover:bg-primary hover:text-white transition-all">
+                    {product.status === 'APPROVED' && (
+                      <button onClick={() => setLiveUpdateProduct(product)} title="Quick update price, MRP, stock, MOQ & reseller settings" className="w-[34px] h-[34px] flex items-center justify-center rounded-[10px] bg-[#f1f5f9] text-primary border border-[#e2e8f0] cursor-pointer hover:bg-primary hover:text-white transition-all">
                         <SlidersHorizontal size={16} />
                       </button>
-                    ) : (
-                      <button onClick={() => onEdit(product)} title="Edit" className="w-[34px] h-[34px] flex items-center justify-center rounded-[10px] bg-[#f1f5f9] text-primary border border-[#e2e8f0] cursor-pointer hover:bg-primary hover:text-white transition-all">
-                        <Edit2 size={16} />
-                      </button>
                     )}
+                    <button onClick={() => onEdit(product)} title={product.status === 'APPROVED' ? 'Full Edit Product Page' : 'Edit'} className="w-[34px] h-[34px] flex items-center justify-center rounded-[10px] bg-[#f1f5f9] text-primary border border-[#e2e8f0] cursor-pointer hover:bg-primary hover:text-white transition-all">
+                      <Edit2 size={16} />
+                    </button>
                     <button onClick={() => onClone(product)} title="Clone / Duplicate" className="w-[34px] h-[34px] flex items-center justify-center rounded-[10px] bg-[#f0fdfa] text-[#0d9488] border border-[#ccfbf1] cursor-pointer hover:bg-[#0d9488] hover:text-white transition-all">
                       <Copy size={16} />
                     </button>
@@ -150,7 +182,8 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
                 </div>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -160,6 +193,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ products, loading, onEdit, 
         product={liveUpdateProduct}
         onClose={() => setLiveUpdateProduct(null)}
         onSuccess={(updatedProduct) => { setLiveUpdateProduct(null); onProductLiveUpdated(updatedProduct); }}
+        onOpenFullEdit={(prod) => { setLiveUpdateProduct(null); onEdit(prod); }}
       />
     )}
 

@@ -35,7 +35,7 @@ const PartnerOrders: React.FC = () => {
     <div className="flex flex-col gap-6">
       <SectionHeader
         title="Deals from my network"
-        subtitle="Every order placed by a buyer you referred or fulfilled by a seller you referred. This is the pipeline your commission comes from."
+        subtitle="Every order placed by a buyer or reseller you referred, or fulfilled on Dukaandar by your referred reseller."
         icon={Receipt}
       />
 
@@ -61,7 +61,7 @@ const PartnerOrders: React.FC = () => {
                   <th className={TH}>Order</th>
                   <th className={TH}>Date</th>
                   <th className={TH}>Buyer</th>
-                  <th className={TH}>Seller</th>
+                  <th className={TH}>Seller / Store</th>
                   <th className={TH}>Deal Size</th>
                   <th className={TH}>Status</th>
                 </tr>

@@ -1,6 +1,6 @@
 import apiClient from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
-import type { LoginPayload, RegisterPayload, AuthResponse } from '../types';
+import type { LoginPayload, RegisterPayload, AuthResponse, BuyerOtpIntent, BuyerSendOtpResponse, BuyerVerifyOtpPayload } from '../types';
 
 export const authApi = {
   login: async (payload: LoginPayload): Promise<AuthResponse> => {
@@ -19,6 +19,16 @@ export const authApi = {
 
   verifyOtp: async (phone: string, otp: string): Promise<AuthResponse> => {
     const res = await apiClient.post<AuthResponse>(ENDPOINTS.AUTH.VERIFY_OTP, { phone, otp });
+    return res.data;
+  },
+
+  sendBuyerOtp: async (identifier: string, intent: BuyerOtpIntent = 'checkout'): Promise<BuyerSendOtpResponse> => {
+    const res = await apiClient.post<BuyerSendOtpResponse>(ENDPOINTS.AUTH.BUYER_SEND_OTP, { identifier, intent });
+    return res.data;
+  },
+
+  verifyBuyerOtp: async (payload: BuyerVerifyOtpPayload): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>(ENDPOINTS.AUTH.BUYER_VERIFY_OTP, payload);
     return res.data;
   },
 

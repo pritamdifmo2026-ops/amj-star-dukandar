@@ -25,7 +25,8 @@ const STATUS_TONE: Record<string, Tone> = {
 
 const SIDE_LABEL: Record<string, string> = {
   buyer: 'Your buyer',
-  supplier: 'Your seller',
+  reseller: 'Your reseller',
+  supplier: 'Your reseller',
   both: 'Both yours',
 };
 
@@ -52,7 +53,7 @@ const PartnerDisputes: React.FC = () => {
     <div className="flex flex-col gap-6">
       <SectionHeader
         title="Disputes in my network"
-        subtitle="Quality, quantity and damage claims raised on orders between the buyers and sellers you introduced."
+        subtitle="Quality, quantity and damage claims raised on orders involving the buyers and Dukaandar resellers you introduced."
         icon={ShieldAlert}
       />
 

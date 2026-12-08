@@ -352,9 +352,9 @@ const CategorySection: React.FC<{
                         type="button"
                         disabled={isOutOfStock}
                         onClick={handleAddToCart}
-                        className={`text-white text-[11px] font-bold py-2 px-2 rounded-[6px] flex items-center justify-center gap-1 transition-colors whitespace-nowrap shadow-xs flex-1 min-w-0 ${isOutOfStock
-                          ? 'bg-slate-300 text-slate-500 cursor-not-allowed opacity-70'
-                          : 'bg-[#1a5b8c] hover:bg-[#13466d] cursor-pointer'
+                        className={`text-[11px] font-bold py-2 px-2 rounded-[6px] flex items-center justify-center gap-1 transition-colors whitespace-nowrap shadow-xs flex-1 min-w-0 ${isOutOfStock
+                          ? 'bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed'
+                          : 'bg-[#1a5b8c] hover:bg-[#13466d] text-white cursor-pointer'
                           }`}
                         title={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
                       >
@@ -366,13 +366,13 @@ const CategorySection: React.FC<{
                         type="button"
                         disabled={isOutOfStock}
                         onClick={handleBuyNow}
-                        className={`text-white text-[11px] font-bold py-2 px-2 rounded-[6px] flex items-center justify-center gap-1 transition-colors whitespace-nowrap shadow-xs flex-1 min-w-0 ${isOutOfStock
-                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                          : 'bg-[#10b981] hover:bg-[#059669] cursor-pointer'
+                        className={`text-[11px] font-bold py-2 px-2 rounded-[6px] flex items-center justify-center gap-1 transition-colors whitespace-nowrap shadow-xs flex-1 min-w-0 ${isOutOfStock
+                          ? 'bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed'
+                          : 'bg-[#10b981] hover:bg-[#059669] text-white cursor-pointer'
                           }`}
                         title={isOutOfStock ? 'Out of Stock' : 'Buy Now'}
                       >
-                        <Zap size={12} className={`shrink-0 ${isOutOfStock ? 'fill-slate-400' : 'fill-white'}`} />
+                        <Zap size={12} className={`shrink-0 ${isOutOfStock ? 'fill-slate-600 text-slate-600' : 'fill-white'}`} />
                         <span>Buy Now</span>
                       </button>
                     </div>
@@ -383,12 +383,12 @@ const CategorySection: React.FC<{
                       disabled={isOutOfStock}
                       onClick={handleBulkEnquiry}
                       className={`w-full text-[11px] font-bold py-2 px-2 rounded-[6px] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-xs ${isOutOfStock
-                        ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60'
+                        ? 'bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed'
                         : 'bg-primary hover:bg-primary-dark text-white border border-primary hover:border-primary-dark cursor-pointer'
                         }`}
                       title={isOutOfStock ? 'Out of Stock' : 'Bulk Enquiry'}
                     >
-                      <Users size={12} className={`shrink-0 ${isOutOfStock ? 'text-slate-400' : 'text-white'}`} />
+                      <Users size={12} className={`shrink-0 ${isOutOfStock ? 'text-slate-600' : 'text-white'}`} />
                       <span>Bulk Enquiry</span>
                     </button>
                   </div>
@@ -635,14 +635,14 @@ const Landing: React.FC = () => {
           <section className="py-8 my-4 bg-white border-b border-[#f0f0f0]">
             <div className={containerCls}>
               <h2 className="text-center text-2xl font-extrabold text-heading mb-6 max-sm:text-[1.5rem] max-sm:mb-8">Browse by Industry</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5 w-full">
+              <div className="flex flex-wrap justify-center gap-4 sm:gap-5 w-full">
                 {categories.map((cat, i) => {
                   const Icon = getCategoryIcon(cat.name);
                   return (
                     <Link
                       key={cat.name}
                       to={`${ROUTES.PRODUCT_LIST}?category=${encodeURIComponent(cat.name)}`}
-                      className="no-underline flex flex-col items-center justify-center gap-3 py-6 px-3 rounded-[14px] border border-[rgba(0,0,0,0.04)] text-center transition-all hover:scale-[1.03] hover:shadow-md hover:border-primary/40 group"
+                      className="no-underline flex flex-col items-center justify-center gap-3 py-6 px-3 rounded-[14px] border border-[rgba(0,0,0,0.04)] text-center transition-all hover:scale-[1.03] hover:shadow-md hover:border-primary/40 group w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.85rem)] lg:w-[calc(14.285%-1.1rem)] min-w-[130px]"
                       style={{ backgroundColor: DEFAULT_COLORS[i % DEFAULT_COLORS.length] }}
                     >
                       <div className="w-12 h-12 bg-white/70 rounded-full flex items-center justify-center text-heading transition-all group-hover:bg-white group-hover:text-primary shadow-2xs">

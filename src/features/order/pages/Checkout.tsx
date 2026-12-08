@@ -24,6 +24,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { indiaStates, stateCityMap } from '@/utils/indiaAddressData';
 import Navbar from '@/features/landing/components/Navbar';
 import Footer from '@/features/landing/components/Footer';
+import BuyerCheckoutAuthBanner from '@/features/auth/components/BuyerCheckoutAuthBanner';
 
 interface CheckoutItem {
   productId: string;
@@ -68,12 +69,7 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
     return buyNowItem ? [buyNowItem] : (cartItems as CheckoutItem[]);
   }, [buyNowItem, cartItems]);
   const isBuyNow = !!buyNowItem;
-
-  useEffect(() => {
-    if (!user) {
-      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CART)}`, { replace: true });
-    }
-  }, [user, navigate]);
+  const [showCheckoutAuthModal, setShowCheckoutAuthModal] = useState(false);
 
   // Stock issue validation on checkout
   const checkoutStockIssues = useMemo(() => {
@@ -495,7 +491,7 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
       }
     }
 
-    // 3. GUEST CHECKOUT GATE: Send for login on this button click
+    // 3. GUEST CHECKOUT GATE: Inline Phone + OTP verification directly in Checkout
     if (!user) {
       const draft = {
         action: 'negotiate',
@@ -509,8 +505,7 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
       };
       localStorage.setItem('amj_checkout_draft', JSON.stringify(draft));
       if (currentSig) localStorage.setItem('amj_guest_signature', currentSig);
-      toast('Please log in or create an account to negotiate prices', { icon: '🔐' });
-      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CHECKOUT)}`);
+      setShowCheckoutAuthModal(true);
       return;
     }
 
@@ -701,7 +696,7 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
       return;
     }
 
-    // 4. GUEST CHECKOUT GATE: Send for login on this button click
+    // 4. GUEST CHECKOUT GATE: Inline Phone + OTP verification directly in Checkout
     if (!user) {
       const draft = {
         action: 'confirm',
@@ -715,8 +710,7 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
       };
       localStorage.setItem('amj_checkout_draft', JSON.stringify(draft));
       if (currentSig) localStorage.setItem('amj_guest_signature', currentSig);
-      toast('Please log in or create an account to finalize your order', { icon: '🔐' });
-      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CHECKOUT)}`);
+      setShowCheckoutAuthModal(true);
       return;
     }
 
@@ -1005,6 +999,15 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
               </div>
             </div>
           </div>
+
+          {/* Inline Quick Mobile + OTP verification for unauthenticated buyers */}
+          {!user && (
+            <BuyerCheckoutAuthBanner
+              phoneValue={selectedAddress?.phone || addressForm.phone}
+              nameValue={selectedAddress?.fullName || addressForm.fullName}
+              onPhoneChange={(p) => setAddressForm((prev) => ({ ...prev, phone: p }))}
+            />
+          )}
 
           {/* Delivery address */}
           <div className="bg-white border border-[#eef2f6] rounded-[14px] p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
@@ -1751,6 +1754,21 @@ export const CheckoutContent: React.FC<CheckoutContentProps> = ({ buyNowItem, on
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Inline Quick OTP Verification Modal for Guest Purchase */}
+      <Modal
+        isOpen={showCheckoutAuthModal}
+        onClose={() => setShowCheckoutAuthModal(false)}
+        title="Quick Mobile Verification"
+      >
+        <BuyerCheckoutAuthBanner
+          compact
+          phoneValue={selectedAddress?.phone || addressForm.phone}
+          nameValue={selectedAddress?.fullName || addressForm.fullName}
+          onPhoneChange={(p) => setAddressForm((prev) => ({ ...prev, phone: p }))}
+          onVerified={() => setShowCheckoutAuthModal(false)}
+        />
       </Modal>
     </div>
   );

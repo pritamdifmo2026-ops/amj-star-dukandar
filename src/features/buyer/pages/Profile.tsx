@@ -701,20 +701,22 @@ const Profile: React.FC = () => {
                           <p className="text-sm text-[#0f172a] font-medium m-0 mt-0.5">{user?.phone || 'Not provided'}</p>
                         </div>
                       </div>
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-[8px] bg-[#fff7ed] flex items-center justify-center shrink-0 mt-0.5 text-primary"><ClipboardList size={15} /></div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider m-0">GST Number</p>
-                          <p className="text-sm text-[#0f172a] font-medium m-0 mt-0.5">{user?.gstin || 'Not provided'}</p>
-                          {user?.kyc?.gst?.documentUrl ? (
-                            <a href={user.kyc.gst.documentUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-emerald-700 hover:underline">
-                              View GST Doc ({user.kyc.gst.status || 'PENDING'})
-                            </a>
-                          ) : user?.gstin ? (
-                            <span className="text-[11px] font-semibold text-amber-700">GST document missing</span>
-                          ) : null}
+                      {!env.IS_DUKAANDAR && (
+                        <div className="flex items-start gap-3">
+                          <div className="w-8 h-8 rounded-[8px] bg-[#fff7ed] flex items-center justify-center shrink-0 mt-0.5 text-primary"><ClipboardList size={15} /></div>
+                          <div>
+                            <p className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider m-0">GST Number</p>
+                            <p className="text-sm text-[#0f172a] font-medium m-0 mt-0.5">{user?.gstin || 'Not provided'}</p>
+                            {user?.kyc?.gst?.documentUrl ? (
+                              <a href={user.kyc.gst.documentUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-emerald-700 hover:underline">
+                                View GST Doc ({user.kyc.gst.status || 'PENDING'})
+                              </a>
+                            ) : user?.gstin ? (
+                              <span className="text-[11px] font-semibold text-amber-700">GST document missing</span>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   ) : (
                     <div className="flex flex-col gap-4">
@@ -726,15 +728,17 @@ const Profile: React.FC = () => {
                         <label className="text-[10px] font-bold uppercase text-[#94a3b8] tracking-wider block mb-1.5">Email Address</label>
                         <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} className={inputCls()} placeholder="Enter email" />
                       </div>
-                      <KycField
-                        type="gst"
-                        required={false}
-                        label="GST Number"
-                        value={gstDoc}
-                        onChange={setGstDoc}
-                        inputClassName={inputCls()}
-                        placeholder="e.g. 27ABCDE1234F1Z5"
-                      />
+                      {!env.IS_DUKAANDAR && (
+                        <KycField
+                          type="gst"
+                          required={false}
+                          label="GST Number"
+                          value={gstDoc}
+                          onChange={setGstDoc}
+                          inputClassName={inputCls()}
+                          placeholder="e.g. 27ABCDE1234F1Z5"
+                        />
+                      )}
                     </div>
                   )}
                 </div>

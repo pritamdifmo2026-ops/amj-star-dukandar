@@ -62,6 +62,7 @@ const DukaandarProductDetail: React.FC = () => {
       moq: minQty,
       unit: item.unit || 'pcs',
       category: item.category,
+      gstRate: item.gstRate ?? 18,
       quantity: finalQty,
       store: {
         storeName: item.store.storeName,
@@ -188,7 +189,7 @@ const DukaandarProductDetail: React.FC = () => {
                   <span className="text-3xl font-extrabold text-[#0f172a]">
                     ₹{Number(item.price).toLocaleString('en-IN')}
                   </span>
-                  <span className="text-sm text-[#64748b]">/ {item.unit || 'unit'} (excl. GST)</span>
+                  <span className="text-sm text-[#64748b]">/ {item.unit || 'unit'} (incl. {item.gstRate ?? 18}% GST)</span>
                 </div>
                 <p className="text-xs text-[#64748b] m-0 mt-1">
                   Minimum Order Quantity (MOQ): <strong>{item.moq || 1} {item.unit || 'pcs'}</strong>

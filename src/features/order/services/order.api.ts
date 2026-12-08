@@ -188,8 +188,11 @@ export const orderApi = {
   confirmHandover: async (disputeId: string): Promise<void> => {
     await apiClient.patch(ENDPOINTS.ORDERS.EXCHANGE_CONFIRM_HANDOVER(disputeId));
   },
-  markReturnReceived: async (disputeId: string): Promise<void> => {
-    await apiClient.patch(ENDPOINTS.ORDERS.EXCHANGE_RETURN_RECEIVED(disputeId));
+  markReturnReceived: async (disputeId: string, restockToInventory?: boolean): Promise<void> => {
+    await apiClient.patch(
+      ENDPOINTS.ORDERS.EXCHANGE_RETURN_RECEIVED(disputeId),
+      restockToInventory !== undefined ? { restockToInventory } : undefined
+    );
   },
   submitRefundAfterReturn: async (disputeId: string, refundTransactionId: string, resolutionNote?: string): Promise<void> => {
     await apiClient.patch(ENDPOINTS.ORDERS.DISPUTE_SUBMIT_REFUND(disputeId), { refundTransactionId, resolutionNote });

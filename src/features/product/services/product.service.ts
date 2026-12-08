@@ -88,8 +88,10 @@ export const productService = {
   },
 
   liveUpdate: async (id: string, data: {
-    stock?: number; basePrice?: number; moq?: number;
+    stock?: number; basePrice?: number; mrp?: number; moq?: number;
     leadTime?: string; gstRate?: number; gstIncluded?: boolean; keywords?: string[];
+    allowResale?: boolean; resellerMoq?: number; resellerMaxPrice?: number;
+    resellerPriceTiers?: ResellerPriceTier[];
   }) => {
     const response = await apiClient.patch(`/products/${id}/live-update`, data);
     return response.data;

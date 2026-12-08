@@ -815,7 +815,7 @@ export const FloatingChat: React.FC = () => {
   const otherUser = getOtherUser(activeConv);
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end gap-3 font-sans max-sm:bottom-3 max-sm:right-3 max-sm:left-3 max-sm:gap-2">
+    <div className="fixed bottom-14 right-5 z-[9999] flex flex-col items-end gap-3 font-sans pointer-events-none max-sm:bottom-14 max-sm:right-3 max-sm:left-3 max-sm:gap-2 [&>*]:pointer-events-auto">
 
       {/* ACTIVE: full chat window */}
       {uiState === 'ACTIVE' && (

@@ -225,6 +225,7 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
     if (!formData.description.trim()) missing.push('Product Description');
     if (!formData.hsnCode.trim()) missing.push('HSN Code');
     if (!formData.basePrice || formData.basePrice <= 0) missing.push('Base Price (must be greater than 0)');
+    if (!formData.mrp || formData.mrp <= 0) missing.push('MRP (must be greater than 0)');
     if (!formData.moq || formData.moq < 1) missing.push('Minimum Order Quantity');
     if (!formData.categoryId && !formData.category) missing.push('Product Category');
     if (availableSubcategories.length > 0 && !formData.subcategoryId) missing.push('Subcategory');
@@ -261,6 +262,10 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
         showToast('Please complete all required fields before publishing');
         return;
       }
+    } else if (!formData.mrp || formData.mrp <= 0) {
+      setPublishAttempted(true);
+      showToast('Please enter MRP (Max Retail Price) before updating');
+      return;
     } else if (missingCerts.length > 0) {
       setPublishAttempted(true);
       showToast('Please upload all required compliance documents');
@@ -640,11 +645,14 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
                   )}
                 </div>
                 <div>
-                  <label className={labelCls}>MRP (₹) <span className="text-xs font-normal text-[#94a3b8]">(Optional)</span></label>
-                  <div className="flex items-center border border-[#e2e8f0] rounded-[8px] bg-white focus-within:border-primary transition-colors">
+                  <label className={labelCls}>MRP (₹) <span className="text-[#dc2626]">*</span></label>
+                  <div className={`flex items-center border rounded-[8px] bg-white focus-within:border-primary transition-colors ${publishAttempted && (!formData.mrp || formData.mrp <= 0) ? "border-[#fca5a5] bg-[#fff5f5]" : "border-[#e2e8f0]"}`}>
                     <span className="px-3 py-2.5 text-sm text-[#94a3b8] font-bold border-r border-[#e2e8f0] bg-[#f8fafc] rounded-l-[8px] select-none">₹</span>
-                    <input className="flex-1 border-none outline-none px-3 py-2.5 text-sm text-[#1e293b] bg-transparent rounded-r-[8px]" type="number" value={formData.mrp || ''} onChange={e => setFormData({ ...formData, mrp: e.target.value ? Number(e.target.value) : undefined })} min="0" placeholder="Max retail price" />
+                    <input className="flex-1 border-none outline-none px-3 py-2.5 text-sm text-[#1e293b] bg-transparent rounded-r-[8px]" type="number" value={formData.mrp || ''} onChange={e => setFormData({ ...formData, mrp: e.target.value ? Number(e.target.value) : undefined })} min="1" placeholder="Max retail price" />
                   </div>
+                  {publishAttempted && (!formData.mrp || formData.mrp <= 0) && (
+                    <span className="text-xs text-[#dc2626] font-semibold mt-1 block">This field is required</span>
+                  )}
                 </div>
                 <div>
                   <label className={labelCls}>MOQ <span className="text-[#dc2626]">*</span></label>
@@ -1108,18 +1116,23 @@ const AddProductForm: React.FC<AddProductFormProps> = ({ onSuccess, editingProdu
                 allowResale: formData.allowResale,
                 resellerMoq: formData.resellerMoq,
                 resellerMaxPrice: formData.resellerMaxPrice,
-                resellerPriceTiers: formData.resellerPriceTiers,
-                resellerPaymentOptions: formData.resellerPaymentOptions,
+                resellerPriceTiers: [],
               }}
-              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch, resellerPriceTiers: [] }))}
               canEnableResale={canEnableResale}
+              basePrice={formData.basePrice}
+              gstRate={formData.gstRate}
+              gstIncluded={formData.gstIncluded}
+              unit={formData.unit}
+              stock={formData.stock}
+              commissionRate={supplierProfile?.commissionRate}
             />
           </div>
 
           {/* Required fields reminder */}
           {!isEditingPublished && (
             <div className="bg-[#fffbeb] border border-[#fde68a] rounded-[8px] px-5 py-3 mb-5 text-xs text-[#92400e]">
-              <span className="font-bold">Before publishing:</span> Name, Description, HSN Code, Category, Price &gt; 0, MOQ, Stock &gt; 0, at least 1 image, Packaging Type and Package Size are required. Package Weight and Dimensions are optional.
+              <span className="font-bold">Before publishing:</span> Name, Description, HSN Code, Category, Price &gt; 0, MRP &gt; 0, MOQ, Stock &gt; 0, at least 1 image, Packaging Type and Package Size are required. Package Weight and Dimensions are optional.
             </div>
           )}
         </form>

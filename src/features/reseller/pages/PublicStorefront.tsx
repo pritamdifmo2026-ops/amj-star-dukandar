@@ -7,6 +7,9 @@ import {
   LayoutGrid, List, X, Instagram, Facebook, Twitter, PhoneCall, Send, CheckCircle2
 } from 'lucide-react';
 import Button from '@/shared/components/ui/Button';
+import { useAppSelector } from '@/store/hooks';
+import apiClient from '@/api/client';
+import BuyerCheckoutAuthBanner from '@/features/auth/components/BuyerCheckoutAuthBanner';
 import resellerService, { type PublicStoreData } from '../services/reseller.service';
 
 
@@ -170,6 +173,7 @@ const PublicStorefront: React.FC = () => {
   const { slug: routeSlug, idOrSlug } = useParams<{ slug?: string; idOrSlug?: string }>();
   const slug = routeSlug || idOrSlug || '';
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAppSelector((s) => s.auth);
 
   const [data, setData] = useState<PublicStoreData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -252,18 +256,53 @@ const PublicStorefront: React.FC = () => {
     setShowLeadModal(true);
   };
 
+  const prefillOrderAddress = (verifiedUser?: any) => {
+    apiClient
+      .get('/addresses')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.addresses || [];
+        const def = list.find((a: any) => a.isDefault) || list[0];
+        if (def) {
+          setOrderAddr((prev) => ({
+            name: prev.name || def.name || def.fullName || verifiedUser?.name || '',
+            phone: prev.phone || def.phone || verifiedUser?.phone || '',
+            address: prev.address || [def.addressLine1, def.addressLine2, def.street, def.address].filter(Boolean).join(', '),
+            city: prev.city || def.city || '',
+            state: prev.state || def.state || '',
+            pincode: prev.pincode || def.pincode || def.postalCode || '',
+          }));
+        } else if (verifiedUser) {
+          setOrderAddr((prev) => ({
+            ...prev,
+            name: prev.name || (verifiedUser.name && verifiedUser.name !== 'Buyer' ? verifiedUser.name : ''),
+            phone: prev.phone || verifiedUser.phone || '',
+          }));
+        }
+      })
+      .catch(() => {});
+  };
+
   const openOrderModal = (product: StoreProduct) => {
     setOrderProduct(product);
     setOrderQty(1);
     setOrderPayOpt(buyerPayChoices[0].key);
     setOrderError('');
     setOrderSuccessNo('');
+    if (isAuthenticated && user) prefillOrderAddress(user);
   };
 
   const submitStoreOrder = async () => {
     if (!orderProduct || !slug) return;
     setOrderError('');
-    if (!orderAddr.name.trim() || !orderAddr.phone.trim() || !orderAddr.address.trim() || !orderAddr.city.trim()) {
+    if (!isAuthenticated || !user) {
+      setOrderError('Please verify your mobile number via OTP above to place your order.');
+      return;
+    }
+    if (orderAddr.phone.replace(/\D/g, '').length < 10) {
+      setOrderError('A valid 10-digit phone number is mandatory for ordering.');
+      return;
+    }
+    if (!orderAddr.name.trim() || !orderAddr.address.trim() || !orderAddr.city.trim()) {
       setOrderError('Please fill in your name, phone, address, and city.');
       return;
     }
@@ -827,13 +866,22 @@ const PublicStorefront: React.FC = () => {
               </div>
             ) : (
               <div className="p-6 flex flex-col gap-3 max-h-[75vh] overflow-y-auto">
+                {!isAuthenticated && (
+                  <BuyerCheckoutAuthBanner
+                    compact
+                    phoneValue={orderAddr.phone}
+                    nameValue={orderAddr.name}
+                    onPhoneChange={(p) => setOrderAddr((a) => ({ ...a, phone: p }))}
+                    onVerified={(u) => prefillOrderAddress(u)}
+                  />
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-gray-600 block mb-1">Quantity *</label>
                     <input type="number" min={1} value={orderQty} onChange={e => setOrderQty(Math.max(1, Number(e.target.value) || 1))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
                   </div>
                   <div className="bg-slate-50 rounded-lg px-3 py-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Subtotal</span>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Total (incl. {orderProduct.gstRate ?? 18}% GST)</span>
                     <span className="text-sm font-extrabold text-slate-900">₹{(orderProduct.price * orderQty).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 </div>

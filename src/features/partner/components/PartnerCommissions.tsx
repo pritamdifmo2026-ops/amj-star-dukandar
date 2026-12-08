@@ -14,7 +14,8 @@ type LedgerFilter = '' | 'pending' | 'cleared' | 'reversed';
 
 const ATTRIBUTION_LABEL: Record<string, string> = {
   buyer_referred: 'Buyer referred',
-  supplier_referred: 'Seller referred',
+  reseller_referred: 'Reseller referred',
+  supplier_referred: 'Legacy seller',
   both: 'Both sides',
 };
 
@@ -115,8 +116,7 @@ const PartnerCommissions: React.FC<{
         <Info size={15} className="text-[#64748b] shrink-0 mt-0.5" />
         <div className="text-[11px] text-[#475569] space-y-1.5 leading-relaxed">
           <p className="m-0">
-            <span className="font-bold">Commission Allocation Rules:</span> When a purchase order is generated, AMJ Star allocates commission based on your network:
-            you earn on sales fulfilled by your referred <span className="font-bold">Sellers</span>, purchases placed by your referred <span className="font-bold">Buyers</span>, and the maximum dual payout when <span className="font-bold">Both parties</span> were referred by you. If only one party was referred by you, you receive your full referral cut for your introduced customer.
+            <span className="font-bold">Commission Allocation Rules:</span> Partners refer <span className="font-bold">Buyers</span> and <span className="font-bold">Resellers</span>. You earn your Buyer cut when referred buyers purchase from sellers or Dukaandar, and when referred resellers procure inventory from sellers (acting as a buyer). When a buyer purchases on Dukaandar from your referred reseller, your <span className="font-bold">Reseller cut</span> applies — and if you referred <span className="font-bold">Both parties</span>, you earn both cuts. If the buyer and reseller were referred by different partners, each partner earns their respective cut.
           </p>
           <p className="m-0">
             <span className="font-bold">Commission Lifecycle:</span> Your share is initially recorded as <span className="font-bold">pending</span> (held in escrow). It transitions to <span className="font-bold">cleared</span> — and ready for bank payout — once the buyer confirms delivery. If an order is cancelled or unwound during a dispute, the pending commission is <span className="font-bold">reversed</span>. Cleared commission is never reversed.

@@ -1,28 +1,56 @@
-import React, { useState } from 'react';
-import { X, Save, Loader2 } from 'lucide-react';
-import productService from '@/features/product/services/product.service';
+import React, { useState, useEffect } from 'react';
+import { X, Save, Loader2, Edit2 } from 'lucide-react';
+import productService, { type ResellerPriceTier } from '@/features/product/services/product.service';
+import { ResaleSettingsSection } from '@/features/product/components/ResaleSettingsSection';
+import { useAppSelector } from '@/store/hooks';
+import apiClient from '@/api/client';
 import toast from 'react-hot-toast';
 
 interface Props {
   product: any;
   onClose: () => void;
   onSuccess: (updatedProduct: any) => void;
+  onOpenFullEdit?: (product: any) => void;
 }
 
 const GST_OPTIONS = [0, 5, 12, 18, 28];
 
-const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
+const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess, onOpenFullEdit }) => {
   const [stock, setStock] = useState<number>(product.stock ?? 0);
   const [basePrice, setBasePrice] = useState<number>(product.basePrice ?? product.price ?? 0);
+  const [mrp, setMrp] = useState<number | ''>(product.mrp ?? '');
   const [moq, setMoq] = useState<number>(product.moq ?? product.minOrderQty ?? 1);
   const [leadTime, setLeadTime] = useState<string>(product.leadTime ?? '');
   const [gstRate, setGstRate] = useState<number>(product.gstRate ?? 18);
   const [gstIncluded, setGstIncluded] = useState<boolean>(product.gstIncluded ?? false);
   const [keywords, setKeywords] = useState<string>((product.keywords ?? []).join(', '));
+  const [resaleConfig, setResaleConfig] = useState<{
+    allowResale?: boolean;
+    resellerMoq?: number;
+    resellerMaxPrice?: number;
+    resellerPriceTiers?: ResellerPriceTier[];
+  }>({
+    allowResale: Boolean(product.allowResale),
+    resellerMoq: product.resellerMoq ?? 1,
+    resellerMaxPrice: product.resellerMaxPrice,
+    resellerPriceTiers: Array.isArray(product.resellerPriceTiers) ? product.resellerPriceTiers : [],
+  });
   const [saving, setSaving] = useState(false);
+
+  const supplierProfile = useAppSelector((s) => s.supplier?.profile);
+  const supplierTier = String(supplierProfile?.tier || supplierProfile?.subscription?.tier || 'VERIFIED').toUpperCase();
+  const [allowedResellerTiers, setAllowedResellerTiers] = useState<string[]>(['GAMMA', 'BETA']);
+  useEffect(() => {
+    apiClient.get('/settings/platform').then((res: any) => {
+      const tiers = res.data?.settings?.allowedResellerSupplierTiers;
+      if (Array.isArray(tiers) && tiers.length > 0) setAllowedResellerTiers(tiers.map((t: string) => String(t).toUpperCase()));
+    }).catch(() => {});
+  }, []);
+  const canEnableResale = allowedResellerTiers.includes(supplierTier);
 
   const handleSave = async () => {
     if (basePrice <= 0) { toast.error('Price must be greater than 0'); return; }
+    if (!mrp || Number(mrp) <= 0) { toast.error('MRP must be greater than 0'); return; }
     if (moq <= 0) { toast.error('MOQ must be at least 1'); return; }
     if (stock < 0) { toast.error('Stock cannot be negative'); return; }
 
@@ -31,11 +59,16 @@ const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
       const result = await productService.liveUpdate(product.id || product._id, {
         stock,
         basePrice,
+        mrp: Number(mrp),
         moq,
         leadTime: leadTime.trim() || undefined,
         gstRate,
         gstIncluded,
         keywords: keywords.split(',').map(k => k.trim()).filter(Boolean),
+        allowResale: Boolean(resaleConfig.allowResale),
+        resellerMoq: Math.max(1, Number(resaleConfig.resellerMoq || 1)),
+        resellerMaxPrice: resaleConfig.resellerMaxPrice,
+        resellerPriceTiers: [],
       });
       toast.success('Product updated successfully');
       onSuccess(result.product ?? result);
@@ -52,24 +85,39 @@ const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-[16px] w-full max-w-[520px] shadow-xl flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-[16px] w-full max-w-[680px] shadow-xl flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#f1f5f9]">
           <div>
             <h3 className="text-base font-extrabold text-[#0f172a] m-0">Update Live Product</h3>
             <p className="text-xs text-[#94a3b8] m-0 mt-0.5 line-clamp-1">{product.name}</p>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-[#f1f5f9] text-[#64748b] border-none cursor-pointer hover:bg-[#e2e8f0]">
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-2">
+            {onOpenFullEdit && (
+              <button
+                type="button"
+                onClick={() => onOpenFullEdit(product)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#f8fafc] border border-[#e2e8f0] text-xs font-bold text-[#334155] hover:border-primary hover:text-primary cursor-pointer"
+              >
+                <Edit2 size={12} /> Full Edit Page
+              </button>
+            )}
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-[#f1f5f9] text-[#64748b] border-none cursor-pointer hover:bg-[#e2e8f0]">
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
         <div className="overflow-y-auto p-6 flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 max-sm:grid-cols-1 gap-4">
             <div>
-              <label className={labelCls}>Price (₹) *</label>
+              <label className={labelCls}>Base Price (₹) *</label>
               <input type="number" min={1} value={basePrice} onChange={e => setBasePrice(Number(e.target.value))} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>MRP (₹) *</label>
+              <input type="number" min={1} placeholder="Required MRP" value={mrp} onChange={e => setMrp(e.target.value === '' ? '' : Number(e.target.value))} className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>Stock *</label>
@@ -77,7 +125,7 @@ const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
             <div>
               <label className={labelCls}>MOQ *</label>
               <input type="number" min={1} value={moq} onChange={e => setMoq(Number(e.target.value))} className={inputCls} />
@@ -88,7 +136,7 @@ const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4">
             <div>
               <label className={labelCls}>GST Rate (%)</label>
               <select value={gstRate} onChange={e => setGstRate(Number(e.target.value))} className={inputCls}>
@@ -120,8 +168,21 @@ const LiveUpdateModal: React.FC<Props> = ({ product, onClose, onSuccess }) => {
             <p className="text-[10px] text-[#94a3b8] mt-1">Separate keywords with commas</p>
           </div>
 
+          {/* Dukaandar Reseller Settings */}
+          <ResaleSettingsSection
+            value={resaleConfig}
+            onChange={(patch) => setResaleConfig((prev) => ({ ...prev, ...patch }))}
+            canEnableResale={canEnableResale}
+            basePrice={basePrice}
+            gstRate={gstRate}
+            gstIncluded={gstIncluded}
+            unit={product.unit || 'pcs'}
+            stock={stock}
+            commissionRate={supplierProfile?.commissionRate}
+          />
+
           <div className="bg-[#fff7ed] rounded-[10px] border border-[#ffedd5] px-4 py-3 text-xs text-[#92400e]">
-            To change product specifications, name, or images — unpublish or delete this product and publish a new one. It will go through admin approval procedure.
+            Price, MRP, stock, MOQ, GST, keywords, and Dukaandar reseller settings update immediately without re-approval. Use <strong>Full Edit Page</strong> if you also need to edit name, specifications, or images.
           </div>
         </div>
 

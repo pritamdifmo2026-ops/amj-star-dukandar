@@ -96,16 +96,15 @@ const BannerSlider: React.FC = () => {
         className="flex w-full h-full transition-transform duration-[600ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
         style={{ transform: `translateX(-${currentSlide * 100}%)` }}
       >
-        {banners.map((banner, index) => {
+        {banners.map((banner) => {
           const imageUrl = getImageUrl(banner);
-          const isActive = index === currentSlide;
 
           return (
             <div key={banner._id} className="min-w-full h-full relative flex items-center justify-center">
               <img
                 src={imageUrl}
                 alt="Promotion Banner"
-                className={`w-full h-full max-sm:object-fill object-cover transition-transform duration-[1500ms] ease-out ${isActive ? 'scale-105' : 'scale-100'}`}
+                className="w-full h-full object-cover"
               />
               {banner.link && (
                 <Link to={banner.link} className="absolute inset-0 z-[2]" aria-label="Banner link" />

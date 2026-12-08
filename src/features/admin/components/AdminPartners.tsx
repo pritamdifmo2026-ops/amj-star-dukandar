@@ -626,6 +626,7 @@ export const AdminPartners: React.FC = () => {
             >
               <option value="">All Statuses (Non-Pending)</option>
               <option value="active">Active</option>
+              <option value="pending_subscription">Awaiting Subscription</option>
               <option value="suspended">Suspended / Banned</option>
               <option value="rejected">Rejected</option>
             </select>
@@ -1508,7 +1509,7 @@ export const AdminPartners: React.FC = () => {
                 <div className="flex justify-between text-[10px] text-slate-500 pt-0.5">
                   <span className="flex items-center gap-1 font-medium">
                     <span className="w-2 h-2 rounded-full bg-indigo-600 inline-block" />
-                    Seller {sellerCommissionRate}%
+                    Reseller {sellerCommissionRate}%
                   </span>
                   <span className="flex items-center gap-1 font-medium">
                     <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" />
@@ -1952,7 +1953,7 @@ export const AdminPartners: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="bg-white p-3 rounded-lg border border-indigo-100/80 shadow-xs">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Seller Referral Cut % *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Reseller Referral Cut % *</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -1973,7 +1974,7 @@ export const AdminPartners: React.FC = () => {
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Default 15% (when Seller is referred)</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Default 15% (when Reseller sells on Dukaandar)</span>
                 </div>
 
                 <div className="bg-white p-3 rounded-lg border border-indigo-100/80 shadow-xs">
@@ -1998,7 +1999,7 @@ export const AdminPartners: React.FC = () => {
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 mt-1 block">Default 10% (when Buyer is referred)</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Default 10% (when Buyer or Reseller buys)</span>
                 </div>
               </div>
             </div>
